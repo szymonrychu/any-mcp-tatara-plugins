@@ -351,6 +351,12 @@
     ]
    }
   },
+  "/agent/v1/admin/sessions/{slug}/usage": {
+   "get": {
+    "operationId": "session_usage_agent_v1_admin_sessions__slug__usage_get",
+    "query": []
+   }
+  },
   "/agent/v1/admin/sessions/{slug}/events": {
    "get": {
     "operationId": "session_events_agent_v1_admin_sessions__slug__events_get",

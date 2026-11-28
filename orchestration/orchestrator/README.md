@@ -90,7 +90,7 @@ them into the allowlist): presets (`preset_get`, `preset_create`, `preset_patch`
 moves the preset to another existing project: 422 `unknown_project`, 422 `vault_label_mismatch`,
 422 `project_archived`; running sessions keep their project), sessions (`session_get`,
 `session_patch`, `session_create` with an optional `project`, `session_discard`,
-`session_restart(scope session|agent, slug, pod?)`, `session_commands(slug, command_id?)`), project
+`session_restart(scope session|agent, slug, pod?)`, `session_commands(slug, command_id?)`, `session_usage(slug)`: per-agent, per-turn and total token usage of a live session; discarded ones via `history_get` kind `usage`), project
 grants (`project` action grant or revoke, above: a grant files a change proposal of kind
 `session_projects` or `preset_projects`, a revoke applies at once; a session with extra projects is
 a full member of each, live, no restart), `leadership_withdraw`
