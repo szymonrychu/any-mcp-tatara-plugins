@@ -253,6 +253,10 @@ def _harness_with(hive: bool) -> PluginHarness:
         ("scale", "usage_soft_quota"),
         ("preset_create", "seven_day_soft_pct"),
         ("preset_patch", "seven_day_soft_pct"),
+        ("preset_patch", "never raise or clear"),
+        ("preset_create", "only set or lower"),
+        ("preset_create", "5 min"),
+        ("preset_get", "seven_day_soft_pct"),
         ("usage", "usage_state"),
     ],
 )

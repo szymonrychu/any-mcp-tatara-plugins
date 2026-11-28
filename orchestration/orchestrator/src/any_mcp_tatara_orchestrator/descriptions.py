@@ -102,17 +102,20 @@ DESCRIPTIONS: dict[str, str] = {
     "preset_copy": "Copy a preset under a new name. Errors: 403 not_manageable, 404 not_found, "
     "409 conflict.",
     "preset_create": "Create a preset; attach secrets with vault_attach. "
-    "Spec usage_quota.seven_day_soft_pct is the weekly soft limit (unset = off, "
-    "below seven_day_pct): starts at or above it are refused. "
+    "Spec usage_quota.seven_day_soft_pct: weekly soft limit (unset = off), no start above it; "
+    "hard limit: no start, sessions hand off and stop about 5 min after the notice. "
+    "A non-superleader may only set or lower it. "
     "Errors: 409 conflict, 422 invalid_request.",
     "preset_delete": "Delete a preset. Errors: 403 not_manageable, 404 not_found.",
-    "preset_get": "Show a preset by id or name; secret values are never shown. "
+    "preset_get": "Show a preset by id or name, including spec usage_quota.seven_day_soft_pct "
+    "(weekly soft limit); secret values are never shown. "
     "Errors: 404 not_found.",
     "preset_manageable_request": "Ask the user to make a preset superleader-manageable "
     "(files a proposal). Errors: 409 already_manageable, 404 not_found.",
     "preset_patch": "Change part of a preset (name, labels, project, spec) by merge patch; "
-    "usage_quota.seven_day_soft_pct (weekly soft limit, unset = off, below "
-    "seven_day_pct) is part of spec. "
+    "usage_quota.seven_day_soft_pct (weekly soft limit, unset = off; hard limit: no start, "
+    "sessions stop about 5 min after the hand-off notice) is part of spec; a non-superleader "
+    "may only set or lower it, never raise or clear. "
     "Errors: 403 not_manageable, 403 human_only_field, 422 unknown_project, "
     "422 vault_label_mismatch, 422 project_archived.",
     "project": "List projects, count their tasks and specs, or (superleader) create, update, "
