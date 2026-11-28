@@ -39,7 +39,7 @@ EXPECTED = {
     "session_get", "session_patch", "session_create", "session_discard", "history_search",
     "leadership_withdraw", "vault_list", "preset_manageable_request", "sessions_admin_list",
     "session_events", "session_message_cancel", "spec_delete", "volume_save", "volume_create",
-    "backups_copy",
+    "backups_copy", "session_usage",
 }  # fmt: skip
 READ_ROWS = {
     "sessions_admin_list": (
@@ -620,6 +620,31 @@ async def test_read_rows_call_their_routes() -> None:
         "/agent/v1/admin/sessions?label=x&session_slug=a",
         "/agent/v1/admin/sessions?session_slug=a&label=x",
     }
+
+
+async def test_session_usage_tool_calls_usage_path() -> None:
+    seen: list[tuple[str, str]] = []
+    view = {"agents": [], "agent_summaries": [], "turns": [], "total": {"messages": 0}}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.method, request.url.path))
+        return httpx.Response(200, json=view)
+
+    async with harness(handler) as h:
+        res = await h.call("session_usage", {"slug": "hive-a"})
+    assert not res.is_error, res.text
+    assert seen == [("GET", "/agent/v1/admin/sessions/hive-a/usage")]
+    assert json.loads(res.text) == view
+
+
+async def test_session_usage_tool_propagates_404() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(404, json={"error": {"code": "not_found", "message": "no session"}})
+
+    async with harness(handler) as h:
+        res = await h.call("session_usage", {"slug": "nope"})
+    assert res.is_error
+    assert "not_found" in res.text
 
 
 async def test_session_events_default_limit() -> None:

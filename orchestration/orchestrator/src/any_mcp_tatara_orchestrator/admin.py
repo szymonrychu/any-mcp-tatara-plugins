@@ -497,6 +497,13 @@ _ROWS: tuple[AdminRow, ...] = (
         ("label", "project", "superleaders", "session_slug"),
     ),
     AdminRow(
+        "session_usage",
+        "GET",
+        f"{_A}/sessions/{{slug}}/usage",
+        DESCRIPTIONS["session_usage"],
+        schema({"slug": _SLUG}, ("slug",)),
+    ),
+    AdminRow(
         "session_events",
         "GET",
         f"{_A}/sessions/{{slug}}/events",

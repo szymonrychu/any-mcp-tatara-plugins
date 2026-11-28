@@ -136,6 +136,8 @@ DESCRIPTIONS: dict[str, str] = {
     "Errors: 404 not_found, 422 invalid_request.",
     "session_discard": "Discard a session by slug; force true abandons failing pre-discard "
     "hooks. Errors: 403 not_manageable, 422 own_session.",
+    "session_usage": "Token usage of a live session by slug: per agent, per turn and total. "
+    "A discarded session's usage is in history_get (kind usage). Errors: 404 not_found.",
     "session_events": "Read a page of the stored events of a session, ascending ids. "
     "Errors: 404 not_found.",
     "session_get": "Show a session by slug; view spec adds the spec and vault pins. "
