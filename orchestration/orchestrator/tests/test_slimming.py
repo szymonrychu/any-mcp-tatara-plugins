@@ -244,3 +244,21 @@ def _harness_with(hive: bool) -> PluginHarness:
         name="orchestrator",
         transport=httpx.MockTransport(lambda r: httpx.Response(200, json={})),
     )
+
+
+@pytest.mark.parametrize(
+    ("tool", "token"),
+    [
+        ("session_create", "usage_soft_quota"),
+        ("scale", "usage_soft_quota"),
+        ("preset_create", "seven_day_soft_pct"),
+        ("preset_patch", "seven_day_soft_pct"),
+        ("preset_patch", "never raise or clear"),
+        ("preset_create", "only set or lower"),
+        ("preset_create", "5 min"),
+        ("preset_get", "seven_day_soft_pct"),
+        ("usage", "usage_state"),
+    ],
+)
+def test_descriptions_name_soft_limit(tool: str, token: str) -> None:
+    assert token in DESCRIPTIONS[tool]

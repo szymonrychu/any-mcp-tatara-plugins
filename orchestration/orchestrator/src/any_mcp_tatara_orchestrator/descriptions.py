@@ -102,13 +102,20 @@ DESCRIPTIONS: dict[str, str] = {
     "preset_copy": "Copy a preset under a new name. Errors: 403 not_manageable, 404 not_found, "
     "409 conflict.",
     "preset_create": "Create a preset; attach secrets with vault_attach. "
+    "Spec usage_quota.seven_day_soft_pct: weekly soft limit (unset = off), no start above it; "
+    "hard limit: no start, sessions hand off and stop about 5 min after the notice. "
+    "A non-superleader may only set or lower it. "
     "Errors: 409 conflict, 422 invalid_request.",
     "preset_delete": "Delete a preset. Errors: 403 not_manageable, 404 not_found.",
-    "preset_get": "Show a preset by id or name; secret values are never shown. "
+    "preset_get": "Show a preset by id or name, including spec usage_quota.seven_day_soft_pct "
+    "(weekly soft limit); secret values are never shown. "
     "Errors: 404 not_found.",
     "preset_manageable_request": "Ask the user to make a preset superleader-manageable "
     "(files a proposal). Errors: 409 already_manageable, 404 not_found.",
-    "preset_patch": "Change part of a preset (name, labels, project, spec) by merge patch. "
+    "preset_patch": "Change part of a preset (name, labels, project, spec) by merge patch; "
+    "usage_quota.seven_day_soft_pct (weekly soft limit, unset = off; hard limit: no start, "
+    "sessions stop about 5 min after the hand-off notice) is part of spec; a non-superleader "
+    "may only set or lower it, never raise or clear. "
     "Errors: 403 not_manageable, 403 human_only_field, 422 unknown_project, "
     "422 vault_label_mismatch, 422 project_archived.",
     "project": "List projects, count their tasks and specs, or (superleader) create, update, "
@@ -122,7 +129,8 @@ DESCRIPTIONS: dict[str, str] = {
     "proposal_put": "File (op create), revise or withdraw a change proposal for a human to "
     "review. Errors: 403 not_leader, 404 not_found, 409 conflict, 422 invalid_request.",
     "scale": "Scale this session to a number of agents (leader only); slug (superleader) "
-    "scales another manageable session. Errors: usage_quota, static_session, "
+    "scales another manageable session; a start at or above the weekly soft limit "
+    "(seven_day_soft_pct) is refused. Errors: usage_quota, usage_soft_quota, static_session, "
     "leader_would_leave, session_deleting, out_of_range, own_session, not_manageable.",
     "schedule": "Superleader: manage cron schedules that start a session from a preset "
     "(optional session_overrides: replicas, start_prompt), and read their runs. "
@@ -132,8 +140,10 @@ DESCRIPTIONS: dict[str, str] = {
     "last action, after the final answer. Errors: 403 not_leader, 422 own_session.",
     "session_commands": "Superleader: recent commands of any session, or one command "
     "(command_id). Errors: 404 not_found.",
-    "session_create": "Create a session from a preset, a spec, or a preset with overrides. "
-    "Errors: 404 not_found, 422 invalid_request.",
+    "session_create": "Create a session from a preset, a spec, or a preset with overrides; "
+    "a start at or above the weekly soft limit (spec usage_quota.seven_day_soft_pct, "
+    "unset = off) is refused. "
+    "Errors: 404 not_found, 409 usage_soft_quota, 409 usage_quota, 422 invalid_request.",
     "session_discard": "Discard a session by slug; force true abandons failing pre-discard "
     "hooks. Errors: 403 not_manageable, 422 own_session.",
     "session_usage": "Token usage of a live session by slug: per agent, per turn and total. "
@@ -183,7 +193,8 @@ DESCRIPTIONS: dict[str, str] = {
     "Errors: 412 stale_version, 413 payload_too_large, 404 not_found.",
     "todo": "Replace (op set) or change one item of (op update) the todo list of a task. "
     "Errors: 404 not_found, 412 stale_version.",
-    "usage": "Read the account's Claude usage: current, history or sessions (superleader). "
+    "usage": "Read the account's Claude usage: current, history or sessions (superleader); "
+    "sessions carries each session's usage_state (ok, soft, hard). "
     "Errors: 403 forbidden.",
     "vault_attach": "Attach a vault entry to a preset, or with detach true detach it. "
     "Errors: 403 not_manageable, 409 env_exists, 422 vault_label_mismatch.",
