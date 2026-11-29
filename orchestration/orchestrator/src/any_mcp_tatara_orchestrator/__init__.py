@@ -801,7 +801,11 @@ class OrchestratorPlugin(Plugin):
                 "POST",
                 "/close",
                 _schema(
-                    {"reason": {"type": "string", "minLength": 1, "maxLength": 500}}, ["reason"]
+                    {
+                        "reason": {"type": "string", "minLength": 1, "maxLength": 500},
+                        "handled": HANDLED,
+                    },
+                    ["reason"],
                 ),
                 "*",
             ),
