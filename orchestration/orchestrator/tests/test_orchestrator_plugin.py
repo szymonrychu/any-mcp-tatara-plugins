@@ -185,6 +185,19 @@ async def test_self_close_calls_route() -> None:
     assert seen == [("POST", "/agent/v1/close", {"reason": "done"})]
 
 
+async def test_self_close_passes_handled() -> None:
+    seen: list[Any] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        return httpx.Response(202, json={"close_requested_at": "2026-11-02T10:00:00Z"})
+
+    async with harness(handler) as h:
+        result = await h.call("orchestrator_self_close", {"reason": "done", "handled": [4, 5]})
+    assert not result.is_error, result.text
+    assert seen == [{"reason": "done", "handled": [4, 5]}]
+
+
 async def test_self_close_errors_surface_code() -> None:
     errors = {"not_leader": 403, "own_session": 422, "session_deleting": 409}
 

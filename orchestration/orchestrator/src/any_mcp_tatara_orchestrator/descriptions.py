@@ -137,7 +137,10 @@ DESCRIPTIONS: dict[str, str] = {
     "Errors: 403 not_manageable, 404 not_found, 409 conflict, "
     "422 invalid_request.",
     "self_close": "Close this session once your work is done and reported; leader only, the "
-    "last action, after the final answer. Errors: 403 not_leader, 422 own_session.",
+    "last action, after the final answer. 409 unhandled_messages lists unhandled message ids "
+    "and sender slugs: answer each requester with session_send and its handled ids, or, if "
+    "the reply cannot be sent, call self_close with handled=[ids]. Errors: 403 not_leader, "
+    "409 unhandled_messages, 422 own_session, 422 invalid_request.",
     "session_commands": "Superleader: recent commands of any session, or one command "
     "(command_id). Errors: 404 not_found.",
     "session_create": "Create a session from a preset, a spec, or a preset with overrides; "
