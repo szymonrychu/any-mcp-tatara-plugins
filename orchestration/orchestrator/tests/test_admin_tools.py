@@ -1173,3 +1173,34 @@ async def test_overrides_are_forwarded_and_the_core_is_refused(
             refused = await h.call(tool, {**args, key: bad})
             assert refused.is_error, bad
         assert len(seen) == 1
+
+
+_OMITTED = object()
+
+
+@pytest.mark.parametrize("sent", [_OMITTED, None, {}])
+@pytest.mark.parametrize(
+    ("tool", "args"),
+    [
+        ("session_create", {"preset_id": "web"}),
+        ("webhook", {"action": "update", "id": "3"}),
+        ("chat_connector", {"action": "settings", "room_id": "r1"}),
+    ],
+)
+async def test_overrides_clear_semantics_reach_upstream_as_sent(
+    tool: str, args: dict[str, Any], sent: Any
+) -> None:
+    seen: list[Any] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        return httpx.Response(200, json={"ok": True})
+
+    call = args if sent is _OMITTED else {**args, "overrides": sent}
+    async with harness(handler) as h:
+        assert not (await h.call(tool, call)).is_error
+    body = seen[0]
+    if sent is _OMITTED:
+        assert "overrides" not in body
+    else:
+        assert body["overrides"] == sent

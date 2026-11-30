@@ -245,7 +245,11 @@ _QUANTITIES = {
 }
 # One overrides schema for session_create, schedule, webhook and chat_connector: exactly the
 # orchestrator's whitelist, extra keys refused at every level (never dropped upstream).
-_OVERRIDES = {
+def _overrides(semantics: str) -> dict[str, Any]:
+    return {**_OVERRIDES_BASE, "description": _OVERRIDES_BASE["description"] + " " + semantics}
+
+
+_OVERRIDES_BASE: dict[str, Any] = {
     "type": ["object", "null"],
     "properties": {
         "replicas": {"type": ["integer", "null"], "minimum": 1},
@@ -277,8 +281,19 @@ _OVERRIDES = {
     "Any other key is refused. As an agent you may only tighten usage_quota, resources and "
     "max_replicas relative to the preset (403 override_not_tighter); replicas must stay within "
     "the effective max_replicas (422 overrides_replicas_above_max). A field left out or null "
-    "inherits. On update, omitting it keeps the stored overrides; null or {} clears them.",
+    "inherits.",
 }
+_OV_SESSION = _overrides(
+    "One-shot: only valid together with preset_id (422 overrides_need_preset with a spec)."
+)
+_OV_SCHEDULE = _overrides(
+    "On update the schedule is replaced whole: omitting it keeps the stored overrides (the "
+    "plugin resends them); null or {} clears them. Changing preset_id re-checks the kept "
+    "overrides as an agent write (403 override_not_tighter if user-written and looser than "
+    "the new preset)."
+)
+_OV_WEBHOOK = _overrides("On update, omitted keeps the stored overrides; null or {} clears them.")
+_OV_CHAT = _overrides("Omitted or null keeps the stored overrides; {} clears them.")
 _SCHED_FIELDS = {
     "name": {"type": "string"},
     "cron": {"type": "string", "description": "Five-field cron expression."},
@@ -286,7 +301,7 @@ _SCHED_FIELDS = {
     "prompt": {"type": "string"},
     "enabled": {"type": "boolean"},
     "timezone": _NULL_STR,
-    "session_overrides": _OVERRIDES,
+    "session_overrides": _OV_SCHEDULE,
     "then_schedule_ids": {
         **_CHAIN,
         "description": _CHAIN["description"]
@@ -445,7 +460,7 @@ _ROWS: tuple[AdminRow, ...] = (
                 "preset_id": _NULL_STR,
                 "slug": _NULL_STR,
                 "spec": {"type": ["object", "null"]},
-                "overrides": _OVERRIDES,
+                "overrides": _OV_SESSION,
                 "project": {
                     "type": ["string", "null"],
                     "description": "Project slug of an existing, active project (see "
@@ -859,7 +874,7 @@ ADMIN_MERGED: tuple[Merged, ...] = (
             "preset_id": _NULL_STR,
             "auth_mode": {"type": "string", "enum": ["basic", "header", "bearer", "hmac"]},
             "filters": _FILTERS,
-            "overrides": _OVERRIDES,
+            "overrides": _OV_WEBHOOK,
             "prompt_template": _NULL_STR,
             "suffix": _NULL_STR,
             "then_schedule_ids": {**_CHAIN_PATCH, "type": ["array", "null"]},
@@ -1019,7 +1034,7 @@ ADMIN_MERGED: tuple[Merged, ...] = (
             "trigger": {"type": ["string", "null"], "enum": ["all", "mention", None]},
             "preset_id": _NULL_STR,
             "agents_may_initiate": {"type": ["boolean", "null"]},
-            "overrides": _OVERRIDES,
+            "overrides": _OV_CHAT,
             "anonymize_names": {
                 "type": ["boolean", "null"],
                 "description": (
