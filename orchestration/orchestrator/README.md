@@ -100,8 +100,9 @@ every pending handover request, never the orchestrator's `rollout` request, whic
 its own slug), `webhook(action list|meta|create|update|clone|rotate|delete|filters|events|event|preview)`,
 `schedule(action list|get|create|update|delete|run|runs|runs_all|run_get|preview)`,
 `chat_connector(action settings|allow|users|open|invite|open_status|open_confirm|rules|rule_add|rule_delete)`
-(settings and allow take `agent_aliases` (omit keeps, [] clears) but replace `preset_id` and
-`trigger` on every call, so resend them after `chat_rooms` scope projects), `usage(what
+(every settings and allow field is optional and omitting one keeps its stored value, `preset_id`
+and `trigger` null clears, `agent_aliases` [] clears; settings also takes `anonymize_names` and
+`agents_may_send_files`), `usage(what
 current|history|sessions)` (read-only: the account's `five_hour` and `seven_day` usage windows;
 history and sessions superleader only), the history of discarded sessions (`history_search`,
 `history_get(session_id, records?, kind?)`; read and search only, there is no delete tool), and

@@ -209,9 +209,8 @@ _ALIASES = {
     "description": (
         "Names people use to call the agent in this room, matched as whole words, "
         "case-insensitive, optional leading @. Omit to keep, [] to clear. The bot's own tag "
-        "and replies to it always count. Unlike agent_aliases, preset_id and trigger are "
-        "replaced on every call (omitted or null clears them): to change only aliases, read "
-        "the room with chat_rooms scope projects first and resend its preset_id and trigger."
+        "and replies to it always count. Every settings and allow field is optional: omitting "
+        "one keeps its stored value (preset_id and trigger too), null clears preset_id and trigger."
     ),
 }
 _AUTH = {
@@ -603,6 +602,8 @@ _VOLUME = f"{_A}/presets/{{ref}}/volumes/{{volume_id}}"
 _ISSUED = ("to_file", "overwrite")
 _HOOK_EDIT = ("filters", "prompt_template", "suffix", "then_schedule_ids", *_AUTH, *_ISSUED)
 _ROOM_SET = ("trigger", "preset_id", "agents_may_initiate", "agent_aliases")
+# Only the settings route takes the privacy and file-send flags; allow does not.
+_ROOM_SETTINGS = (*_ROOM_SET, "anonymize_names", "agents_may_send_files")
 _SCHED_SET = ("enabled", "timezone", "session_overrides", "then_schedule_ids")
 _SCHED_REQ = ("name", "cron", "preset_id", "prompt")
 _RECORDS = ("kind", "q", "regex", "before_id", "after_id", "limit")
@@ -977,6 +978,8 @@ ADMIN_MERGED: tuple[Merged, ...] = (
             "trigger": {"type": ["string", "null"], "enum": ["all", "mention", None]},
             "preset_id": _NULL_STR,
             "agents_may_initiate": {"type": ["boolean", "null"]},
+            "anonymize_names": {"type": ["boolean", "null"]},
+            "agents_may_send_files": {"type": ["boolean", "null"]},
             "agent_aliases": _ALIASES,
             "q": _str("Name part or Facebook id."),
             "limit": _LIMIT,
@@ -992,7 +995,7 @@ ADMIN_MERGED: tuple[Merged, ...] = (
         },
         {
             "settings": Route(
-                "PUT", f"{_CH}/rooms/{{room_id}}/settings", ("room_id",), _ROOM_SET, body=True
+                "PUT", f"{_CH}/rooms/{{room_id}}/settings", ("room_id",), _ROOM_SETTINGS, body=True
             ),
             "allow": Route(
                 "POST", f"{_CH}/rooms/{{room_id}}/allow", ("room_id",), _ROOM_SET, body=True

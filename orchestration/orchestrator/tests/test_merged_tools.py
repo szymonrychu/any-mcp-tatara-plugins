@@ -425,6 +425,18 @@ ADMIN_CASES: list[tuple[str, dict[str, Any], tuple[str, str, str, Any]]] = [
         {"action": "settings", "room_id": "r1", "agent_aliases": []},
         ("PUT", f"{_ADM}/chats/rooms/r1/settings", "", {"agent_aliases": []}),
     ),
+    *[
+        (
+            "chat_connector",
+            {"action": "settings", "room_id": "r1", **body},
+            ("PUT", f"{_ADM}/chats/rooms/r1/settings", "", body),
+        )
+        for body in (
+            {"agents_may_send_files": True},
+            {"agents_may_send_files": False, "anonymize_names": True},
+            {"anonymize_names": False, "preset_id": None},
+        )
+    ],
     (
         "chat_connector",
         {"action": "allow", "room_id": "r1", "trigger": "mention"},
