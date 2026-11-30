@@ -243,6 +243,8 @@ _QUANTITIES = {
     "properties": {"cpu": {"type": "string"}, "memory": {"type": "string"}},
     "additionalProperties": False,
 }
+
+
 # One overrides schema for session_create, schedule, webhook and chat_connector: exactly the
 # orchestrator's whitelist, extra keys refused at every level (never dropped upstream).
 def _overrides(semantics: str) -> dict[str, Any]:
