@@ -923,7 +923,7 @@ async def test_schedule_update_without_chain_ids_keeps_the_current_links() -> No
         assert seen[0][2]["then_schedule_ids"] == []
 
 
-_OVERRIDES = {"replicas": 2, "start_prompt": "dream"}
+_OVERRIDES = {"replicas": 2, "start_prompt": "dream", "usage_quota": {"five_hour_pct": 50}}
 _SCHED_ARGS = {
     "schedule_id": "7",
     "name": "n",
@@ -1119,3 +1119,88 @@ async def test_volume_tools_map_to_their_routes(
     async with harness(handler) as h:
         assert not (await h.call(name, args)).is_error
     assert seen == [(method, path, query, body)]
+
+
+_SHARED = {
+    "model": "sonnet",
+    "effort": "high",
+    "replicas": 2,
+    "max_replicas": 3,
+    "start_prompt": "",
+    "start_prompt_append": "extra",
+    "usage_quota": {"five_hour_pct": 50, "seven_day_soft_pct": 70},
+    "resources": {"requests": {"cpu": "1"}, "limits": {"memory": "2Gi"}},
+}
+_OVERRIDE_CALLS = [
+    ("session_create", {"preset_id": "web"}, "overrides"),
+    (
+        "schedule",
+        {
+            **{k: v for k, v in _SCHED_ARGS.items() if k != "schedule_id"},
+            "action": "create",
+            "then_schedule_ids": [],
+        },
+        "session_overrides",
+    ),
+    ("webhook", {"action": "create", "type": "github", "preset_id": "p"}, "overrides"),
+    ("webhook", {"action": "update", "id": "3"}, "overrides"),
+    ("chat_connector", {"action": "settings", "room_id": "r1"}, "overrides"),
+]
+
+
+@pytest.mark.parametrize(("tool", "args", "key"), _OVERRIDE_CALLS)
+async def test_overrides_are_forwarded_and_the_core_is_refused(
+    tool: str, args: dict[str, Any], key: str
+) -> None:
+    seen: list[Any] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        return httpx.Response(200, json={"ok": True})
+
+    async with harness(handler) as h:
+        res = await h.call(tool, {**args, key: _SHARED})
+        assert not res.is_error, res.text
+        assert seen[-1][key] == _SHARED
+        for bad in (
+            {"image": "x"},
+            {"wrapper": {}},
+            {"usage_quota": {"image": 1}},
+            {"resources": {"limits": {"gpu": "1"}}},
+            {"usage_quota": {"five_hour_pct": 0}},
+            {"model": ""},
+        ):
+            refused = await h.call(tool, {**args, key: bad})
+            assert refused.is_error, bad
+        assert len(seen) == 1
+
+
+_OMITTED = object()
+
+
+@pytest.mark.parametrize("sent", [_OMITTED, None, {}])
+@pytest.mark.parametrize(
+    ("tool", "args"),
+    [
+        ("session_create", {"preset_id": "web"}),
+        ("webhook", {"action": "update", "id": "3"}),
+        ("chat_connector", {"action": "settings", "room_id": "r1"}),
+    ],
+)
+async def test_overrides_clear_semantics_reach_upstream_as_sent(
+    tool: str, args: dict[str, Any], sent: Any
+) -> None:
+    seen: list[Any] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        return httpx.Response(200, json={"ok": True})
+
+    call = args if sent is _OMITTED else {**args, "overrides": sent}
+    async with harness(handler) as h:
+        assert not (await h.call(tool, call)).is_error
+    body = seen[0]
+    if sent is _OMITTED:
+        assert "overrides" not in body
+    else:
+        assert body["overrides"] == sent
