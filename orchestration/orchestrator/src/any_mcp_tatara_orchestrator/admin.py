@@ -978,8 +978,20 @@ ADMIN_MERGED: tuple[Merged, ...] = (
             "trigger": {"type": ["string", "null"], "enum": ["all", "mention", None]},
             "preset_id": _NULL_STR,
             "agents_may_initiate": {"type": ["boolean", "null"]},
-            "anonymize_names": {"type": ["boolean", "null"]},
-            "agents_may_send_files": {"type": ["boolean", "null"]},
+            "anonymize_names": {
+                "type": ["boolean", "null"],
+                "description": (
+                    "settings only: the room's agents see pseudonyms instead of names; "
+                    "null or omitted keeps the stored value."
+                ),
+            },
+            "agents_may_send_files": {
+                "type": ["boolean", "null"],
+                "description": (
+                    "settings only: authorisation grant letting agents send workdir files "
+                    "to the room; null or omitted keeps the stored value."
+                ),
+            },
             "agent_aliases": _ALIASES,
             "q": _str("Name part or Facebook id."),
             "limit": _LIMIT,
