@@ -237,16 +237,47 @@ _CHAIN_PATCH = {
     **_CHAIN,
     "description": _CHAIN["description"] + " Omitted or null leaves the links unchanged.",
 }
-_SESSION_OVERRIDES = {
+_PCT = {"type": ["integer", "null"], "minimum": 1, "maximum": 100}
+_QUANTITIES = {
+    "type": "object",
+    "properties": {"cpu": {"type": "string"}, "memory": {"type": "string"}},
+    "additionalProperties": False,
+}
+# One overrides schema for session_create, schedule, webhook and chat_connector: exactly the
+# orchestrator's whitelist, extra keys refused at every level (never dropped upstream).
+_OVERRIDES = {
     "type": ["object", "null"],
     "properties": {
-        "replicas": {"type": "integer", "minimum": 1},
-        "start_prompt": {"type": "string"},
+        "replicas": {"type": ["integer", "null"], "minimum": 1},
+        "max_replicas": {"type": ["integer", "null"], "minimum": 1},
+        "start_prompt": {"type": ["string", "null"], "maxLength": 16384},
+        "start_prompt_append": {"type": ["string", "null"], "maxLength": 16384},
+        "model": {"type": ["string", "null"], "minLength": 1, "maxLength": 200},
+        "effort": {"type": ["string", "null"], "minLength": 1, "maxLength": 50},
+        "usage_quota": {
+            "type": ["object", "null"],
+            "properties": {
+                "five_hour_pct": _PCT,
+                "seven_day_pct": _PCT,
+                "seven_day_soft_pct": _PCT,
+            },
+            "additionalProperties": False,
+        },
+        "resources": {
+            "type": ["object", "null"],
+            "properties": {"requests": _QUANTITIES, "limits": _QUANTITIES},
+            "additionalProperties": False,
+        },
     },
     "additionalProperties": False,
-    "description": "Per-run overrides of the preset's session: replicas (>= 1, within the "
-    "preset max_replicas) and start_prompt (empty: no start message). On action update, "
-    "omitting it keeps the stored overrides (resent by the plugin); null clears them.",
+    "description": "Overrides of the preset's session, applied to NEW sessions only (an existing "
+    "session or a reused agent keeps its spec). Whitelist: replicas, max_replicas, "
+    "start_prompt (replaces; empty: no start message), start_prompt_append (joined after it), "
+    "model, effort, usage_quota and resources (each replaces the preset's object whole). "
+    "Any other key is refused. As an agent you may only tighten usage_quota, resources and "
+    "max_replicas relative to the preset (403 override_not_tighter); replicas must stay within "
+    "the effective max_replicas (422 overrides_replicas_above_max). A field left out or null "
+    "inherits. On update, omitting it keeps the stored overrides; null or {} clears them.",
 }
 _SCHED_FIELDS = {
     "name": {"type": "string"},
@@ -255,7 +286,7 @@ _SCHED_FIELDS = {
     "prompt": {"type": "string"},
     "enabled": {"type": "boolean"},
     "timezone": _NULL_STR,
-    "session_overrides": _SESSION_OVERRIDES,
+    "session_overrides": _OVERRIDES,
     "then_schedule_ids": {
         **_CHAIN,
         "description": _CHAIN["description"]
@@ -414,6 +445,7 @@ _ROWS: tuple[AdminRow, ...] = (
                 "preset_id": _NULL_STR,
                 "slug": _NULL_STR,
                 "spec": {"type": ["object", "null"]},
+                "overrides": _OVERRIDES,
                 "project": {
                     "type": ["string", "null"],
                     "description": "Project slug of an existing, active project (see "
@@ -600,10 +632,18 @@ _CH = f"{_A}/chats"
 _VAULT = f"{_A}/presets/{{ref}}/vault/{{entry_id}}"
 _VOLUME = f"{_A}/presets/{{ref}}/volumes/{{volume_id}}"
 _ISSUED = ("to_file", "overwrite")
-_HOOK_EDIT = ("filters", "prompt_template", "suffix", "then_schedule_ids", *_AUTH, *_ISSUED)
+_HOOK_EDIT = (
+    "filters",
+    "overrides",
+    "prompt_template",
+    "suffix",
+    "then_schedule_ids",
+    *_AUTH,
+    *_ISSUED,
+)
 _ROOM_SET = ("trigger", "preset_id", "agents_may_initiate", "agent_aliases")
 # Only the settings route takes the privacy and file-send flags; allow does not.
-_ROOM_SETTINGS = (*_ROOM_SET, "anonymize_names", "agents_may_send_files")
+_ROOM_SETTINGS = (*_ROOM_SET, "overrides", "anonymize_names", "agents_may_send_files")
 _SCHED_SET = ("enabled", "timezone", "session_overrides", "then_schedule_ids")
 _SCHED_REQ = ("name", "cron", "preset_id", "prompt")
 _RECORDS = ("kind", "q", "regex", "before_id", "after_id", "limit")
@@ -819,6 +859,7 @@ ADMIN_MERGED: tuple[Merged, ...] = (
             "preset_id": _NULL_STR,
             "auth_mode": {"type": "string", "enum": ["basic", "header", "bearer", "hmac"]},
             "filters": _FILTERS,
+            "overrides": _OVERRIDES,
             "prompt_template": _NULL_STR,
             "suffix": _NULL_STR,
             "then_schedule_ids": {**_CHAIN_PATCH, "type": ["array", "null"]},
@@ -978,6 +1019,7 @@ ADMIN_MERGED: tuple[Merged, ...] = (
             "trigger": {"type": ["string", "null"], "enum": ["all", "mention", None]},
             "preset_id": _NULL_STR,
             "agents_may_initiate": {"type": ["boolean", "null"]},
+            "overrides": _OVERRIDES,
             "anonymize_names": {
                 "type": ["boolean", "null"],
                 "description": (
