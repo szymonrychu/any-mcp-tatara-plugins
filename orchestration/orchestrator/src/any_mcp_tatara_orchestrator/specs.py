@@ -239,6 +239,10 @@ SPEC_MERGED = (
             "move": {"type": "integer", "minimum": 1, "description": "Queue item id to move."},
             "position": {"type": "integer", "minimum": 1},
             "before": {"type": "integer", "minimum": 1},
+            "limits": {"type": "boolean", "description": "Set the start limits of project."},
+            "enabled": {"type": "boolean", "description": "Auto-start on or off."},
+            "max_active_sessions": {"type": "integer", "minimum": 1, "maximum": 1000},
+            "max_usage_pct": {"type": "integer", "minimum": 1, "maximum": 100},
         },
         {
             "": Route("GET", "/specs/queue", (), ("project",), query=("project",)),
@@ -250,8 +254,15 @@ SPEC_MERGED = (
                 body=True,
                 rename={"move": "id"},
             ),
+            "limits": Route(
+                "PATCH",
+                "/specs/queue/limits",
+                ("project",),
+                ("enabled", "max_active_sessions", "max_usage_pct"),
+                body=True,
+            ),
         },
-        scopes=("move",),
+        scopes=("move", "limits"),
         annotations=_hints(idempotent=True),
     ),
 )
