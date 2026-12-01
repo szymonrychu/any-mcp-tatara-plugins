@@ -22,7 +22,7 @@ __all__ = ["SPEC_KEY_PATTERN", "SPEC_MERGED", "SPEC_PARAM", "spec_tools"]
 _BASE = "/agent/v1"
 SPEC_KEY_PATTERN = "^S-[1-9][0-9]{0,17}$"
 _STATUS = ["draft", "review", "approved", "archived"]
-_LIST_STATUS = [*_STATUS, "blocked"]
+_LIST_STATUS = [*_STATUS, "blocked", "in_progress"]
 _LABEL_RULE = (
     "Labels are trimmed and lowercased by the server and must then match ^[a-z0-9-_.:]{1,40}$."
 )
