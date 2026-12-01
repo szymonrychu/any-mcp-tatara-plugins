@@ -61,7 +61,7 @@ Spec tools (`specs.py`, `specs_local.py`): `spec_list`, `spec_get`, `spec_update
 `spec_comment`, `spec_comments`, `spec_queue` are relay rows under `/agent/v1/specs` (no document bodies;
 `spec_get` with `path` and `versions` lists a document's versions, with `path` and `section` reads one section;
 `spec_comment` `op` comment, resolve, or dismiss (superleader, `POST /admin/specs/{key}/comments/{id}/dismiss`);
-`spec_queue` reads the start queue, with `move` (a queue item id, superleader) moves it;
+`spec_queue` reads the start queue, without `project` it reads every project; with `move` (a queue item id, superleader) moves it; with `limits` true (superleader, `PATCH /agent/v1/specs/queue/limits`: `project`, `enabled`, `max_active_sessions`, `max_usage_pct`) it sets the start limits directly, `enabled` false keeps them;
 `approved` is set by the user, a superleader, or an agent once `plan_get` view gate says `approvable`; otherwise 409 `decisions_open` lists the open decisions). `spec_pull` and `spec_push` run in the
 plugin: they copy document bodies between the task board and files under the workdir (config `workdir`, default the
 process working directory at load; default dir `.scratchpad/<spec name>/spec/`, real paths, no `..`, no symlinks) with a
