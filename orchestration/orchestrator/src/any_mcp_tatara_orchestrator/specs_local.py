@@ -380,8 +380,7 @@ async def spec_push(http: httpx.AsyncClient, cfg: Any, args: Mapping[str, Any]) 
         base = base_docs.get(doc, 0)
         _encode_put(texts[doc], base, note, _client_key(args, doc, base, texts[doc]))
     if create is not None:
-        created = await _request(http, cfg, "POST", "/specs", content=json.dumps(create).encode())
-        key = str(created.json()["key"])
+        return await _push_create(http, cfg, create, files, texts, note, directory, args)
     results: list[dict[str, Any]] = []
     docs = dict(base_docs)
     for doc in files:
@@ -394,7 +393,7 @@ async def spec_push(http: httpx.AsyncClient, cfg: Any, args: Mapping[str, Any]) 
         except UpstreamError as exc:
             current = _stale(exc)
             if current is None:
-                results.append({"path": doc, "error": f"upstream_{exc.response.status}"})
+                results.append({"path": doc, **_upstream_error(exc)})
                 continue
             results.append(
                 {
@@ -410,6 +409,54 @@ async def spec_push(http: httpx.AsyncClient, cfg: Any, args: Mapping[str, Any]) 
         _write_sidecar(directory, key, docs, shas)
         results.append({"path": doc, "version": docs[doc]})
     return {"key": key, "files": results}
+
+
+def _upstream_error(exc: UpstreamError) -> dict[str, Any]:
+    """``{"error": code, "missing"?: [...]}`` of an upstream error body; ``upstream_<status>``
+    when the body carries no code."""
+    try:
+        error = exc.response.json()["error"]
+        code = error["code"]
+    except (ValueError, KeyError, TypeError):
+        return {"error": f"upstream_{exc.response.status}"}
+    if not isinstance(code, str) or not code:
+        return {"error": f"upstream_{exc.response.status}"}
+    out: dict[str, Any] = {"error": code}
+    missing = error.get("missing")
+    if isinstance(missing, list) and all(isinstance(i, str) for i in missing):
+        out["missing"] = missing
+    return out
+
+
+async def _push_create(  # noqa: PLR0913
+    http: httpx.AsyncClient,
+    cfg: Any,
+    create: dict[str, Any],
+    files: list[str],
+    texts: Mapping[str, str],
+    note: str,
+    directory: str,
+    args: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Create the spec with every file in the one POST body: the task board gates the create on
+    its documents (research, plan, mermaid). An upstream error propagates to ``on_error`` with
+    its code and ``missing`` list."""
+    body = {**create, "docs": [{"path": d, "body": texts[d], "note": note} for d in files]}
+    if args.get("client_key"):
+        body["client_key"] = str(args["client_key"])
+    data = json.dumps(body, ensure_ascii=False).encode("utf-8")
+    if len(data) > MAX_REQUEST_BYTES:
+        raise SpecLocalError("payload_too_large: split the documents")
+    created = (await _request(http, cfg, "POST", "/specs", content=data)).json()
+    key = str(created["key"])
+    versions = {
+        str(d["path"]): int(d["version"])
+        for d in created.get("documents", [])
+        if isinstance(d, dict) and "path" in d and "version" in d
+    }
+    docs = {d: versions.get(d, 1) for d in files}
+    _write_sidecar(directory, key, docs, {d: _sha(texts[d]) for d in files})
+    return {"key": key, "files": [{"path": d, "version": docs[d]} for d in files]}
 
 
 def _stale(exc: UpstreamError) -> int | None:

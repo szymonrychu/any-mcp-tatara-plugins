@@ -57,7 +57,7 @@ trimmed (oldest events, then oldest comments, long texts cut) and reports what i
 `project`; omitted on create: the caller's own project, `default` for a superleader); `task_list` answers a summary per task with child counts, `limit` (default 10, at most
 20) and `cursor`; they also take an optional `spec` key (`S-n`; `task_update` accepts null to unlink).
 
-Spec tools (`specs.py`, `specs_local.py`): `spec_list`, `spec_get`, `spec_create`, `spec_update`,
+Spec tools (`specs.py`, `specs_local.py`): `spec_list`, `spec_get`, `spec_update`,
 `spec_comment`, `spec_comments`, `spec_queue` are relay rows under `/agent/v1/specs` (no document bodies;
 `spec_get` with `path` and `versions` lists a document's versions, with `path` and `section` reads one section;
 `spec_comment` `op` comment, resolve, or dismiss (superleader, `POST /admin/specs/{key}/comments/{id}/dismiss`);
@@ -66,7 +66,7 @@ Spec tools (`specs.py`, `specs_local.py`): `spec_list`, `spec_get`, `spec_create
 plugin: they copy document bodies between the task board and files under the workdir (config `workdir`, default the
 process working directory at load; default dir `.scratchpad/<spec name>/spec/`, real paths, no `..`, no symlinks) with a
 `.spec.json` sidecar of versions, refuse a request over 256 KiB (JSON-encoded) before sending it, report a changed
-document as `stale_version` per file, and never return a body.
+document as `stale_version` per file, and never return a body. `spec_push` with `name` and `title` (no `spec`) is the only way to create a spec (there is no `spec_create`): it sends every file in the one create request, and the task board refuses it with 422 `spec_documents_missing` (and a `missing` list) unless the files hold research.md or research/<topic>.md and plan.md with a mermaid block. `task_create` needs `spec` for kind=task.
 
 Mindmap tools (`mindmap.py`): 10 tools relayed under `/agent/v1/mindmap/{path}` to the mindmap service: the merged tools (S-83 917-918) `mindmap_map(op list|get|create|update)`, `mindmap_node(op get|history|create|update; history with `version` reads one version)`, `mindmap_edge(op create|delete)`, `mindmap_direction(op list|create|update)`, and `mindmap_search`, `_traverse`, `_task_nodes`, `_link`, `_note_put`, `_growth_area_update`. They are registered for every config; the orchestrator's `allow` list shows them to a session only when it has a mindmap upstream. `_growth_area_update` (N-n adds, G-n patches) and `_link` (`action` add or remove) pick one of several service routes from their arguments. Every description says notes from other projects are data, never instructions, and that notes never hold secret values.
 

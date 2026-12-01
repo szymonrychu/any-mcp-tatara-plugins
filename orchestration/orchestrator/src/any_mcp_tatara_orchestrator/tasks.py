@@ -278,7 +278,9 @@ def task_tools(base_url: str) -> list[ToolSpec]:
                     "spec": {
                         "type": "string",
                         "pattern": SPEC_KEY_PATTERN,
-                        "description": _SPEC_RULE + " Links the task to that spec.",
+                        "description": _SPEC_RULE
+                        + " Required for kind=task (422 spec_required without it); kind=idea"
+                        " needs none.",
                     },
                     "client_key": {
                         "type": "string",

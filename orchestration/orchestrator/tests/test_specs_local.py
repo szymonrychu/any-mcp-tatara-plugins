@@ -29,6 +29,7 @@ class Board:
             "S-3": {"key": "S-3", "name": "my-spec", "project": "p", "docs": {}}
         }
         self.stale: set[str] = set()
+        self.create_error: dict[str, Any] | None = None
 
     def add(self, path: str, body: str, version: int = 1) -> None:
         self.specs["S-3"]["docs"][path] = {"version": version, "body": body}
@@ -85,11 +86,24 @@ class Board:
                 },
             )
         if p == "/agent/v1/specs" and request.method == "POST":
-            body = json.loads(request.content)
-            key = f"S-{len(self.specs) + 10}"
-            self.specs[key] = {"key": key, "name": body["name"], "project": "p", "docs": {}}
-            return httpx.Response(201, json={"key": key, "name": body["name"], "documents": []})
+            return self.create(request)
         return httpx.Response(404, json={"error": {"code": "not_found"}})
+
+    def create(self, request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        key = f"S-{len(self.specs) + 10}"
+        if self.create_error is not None:
+            return httpx.Response(422, json={"error": self.create_error})
+        docs = {d["path"]: {"version": 1, "body": d["body"]} for d in body.get("docs", [])}
+        self.specs[key] = {"key": key, "name": body["name"], "project": "p", "docs": docs}
+        return httpx.Response(
+            201,
+            json={
+                "key": key,
+                "name": body["name"],
+                "documents": [{"path": k, "version": 1} for k in docs],
+            },
+        )
 
     def puts(self) -> list[Any]:
         return [json.loads(c) for m, _, _, c in self.requests if m == "PUT"]
@@ -269,6 +283,36 @@ async def test_push_creates_spec_when_name_new(tmp_path: Path) -> None:
     created = [json.loads(c) for m, _, _, c in board.requests if m == "POST"][0]
     assert created["name"] == "fresh" and created["title"] == "Fresh" and created["project"] == "p"
     assert json.loads((tmp_path / "d" / ".spec.json").read_text())["key"] == "S-11"
+    assert created["docs"] == [{"path": "plan.md", "body": "x", "note": "first"}]
+    assert out["files"] == [{"path": "plan.md", "version": 1}]
+    assert not any(m == "PUT" for m, _, _, _ in board.requests)
+
+
+async def test_push_create_error_shows_code_and_missing(tmp_path: Path) -> None:
+    board = Board()
+    board.create_error = {
+        "code": "spec_documents_missing",
+        "message": "spec needs research and plan",
+        "missing": ["research.md", "plan.md"],
+    }
+    (tmp_path / "d").mkdir()
+    (tmp_path / "d" / "notes.md").write_text("x")
+    async with harness(board, tmp_path) as h:
+        res = await h.call(
+            "orchestrator_spec_push",
+            {"name": "fresh", "title": "Fresh", "dir": "d", "files": ["notes.md"], "note": "n"},
+        )
+    assert res.is_error
+    assert "spec_documents_missing" in res.text and "research.md, plan.md" in res.text
+    error = res.structured["error"]
+    assert error["code"] == "spec_documents_missing"
+    assert error["missing"] == ["research.md", "plan.md"]
+
+
+async def test_push_no_spec_create_tool(tmp_path: Path) -> None:
+    async with harness(Board(), tmp_path) as h:
+        names = {t["name"] for t in await h.list_tools()}
+    assert "orchestrator_spec_create" not in names
 
 
 async def test_push_to_existing_name_does_not_create(tmp_path: Path) -> None:
@@ -531,7 +575,7 @@ async def test_push_non_stale_error_keeps_earlier_results(tmp_path: Path) -> Non
     assert not res.is_error, res.text
     assert json.loads(res.text)["files"] == [
         {"path": "a.md", "version": 1},
-        {"path": "b.md", "error": "upstream_422"},
+        {"path": "b.md", "error": "invalid"},
     ]
 
 

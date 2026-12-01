@@ -34,7 +34,6 @@ ALL_TOOLS = sorted(
         "orchestrator_approval_list",
         "orchestrator_spec_list",
         "orchestrator_spec_get",
-        "orchestrator_spec_create",
         "orchestrator_spec_update",
         "orchestrator_spec_comment",
         "orchestrator_spec_comments",

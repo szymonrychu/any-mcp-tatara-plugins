@@ -330,6 +330,9 @@ def _leads(me: Any) -> bool | None:
     return me["leader"] == me["pod_name"]
 
 
+_INLINE_MISSING = frozenset({"spec_documents_missing"})
+
+
 class OrchestratorPlugin(Plugin):
     """Offer the orchestrator's agent API (leadership, file locks, scale, init scripts, session
     messaging, chat) as tools."""
@@ -683,6 +686,8 @@ class OrchestratorPlugin(Plugin):
                 rejects = error.get("rejects")
                 if isinstance(rejects, int) and not isinstance(rejects, bool):
                     extra["rejects"] = rejects
+                if code in _INLINE_MISSING and isinstance(extra.get("missing"), list):
+                    message += f" [missing: {', '.join(extra['missing'][: _TAIL_ITEMS * 3])}]"
                 decisions = error.get("decisions")
                 if isinstance(decisions, list) and all(isinstance(d, dict) for d in decisions):
                     extra["decisions"] = decisions

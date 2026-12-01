@@ -24,7 +24,6 @@ CONFIG: dict[str, Any] = {
 }
 ROWS = {
     "spec_list": ("GET", "/agent/v1/specs"),
-    "spec_create": ("POST", "/agent/v1/specs"),
     "spec_update": ("PATCH", "/agent/v1/specs/{spec}"),
     "spec_comments": ("GET", "/agent/v1/specs/{spec}/comments"),
 }
@@ -92,7 +91,6 @@ async def test_rows_call_their_routes() -> None:
 
     calls: list[tuple[str, dict[str, Any]]] = [
         ("spec_list", {"project": "p", "status": "review", "name": "n", "limit": 5, "cursor": "c"}),
-        ("spec_create", {"project": "p", "name": "my-spec", "title": "T", "labels": ["a"]}),
         ("spec_update", {"spec": "S-3", "version": 2, "title": "N", "labels": ["b"]}),
         ("spec_comments", {"spec": "S-3", "path": "a.md", "open": True}),
     ]
@@ -102,12 +100,6 @@ async def test_rows_call_their_routes() -> None:
             assert not res.is_error, (name, res.text)
     assert seen == [
         ("GET", "/agent/v1/specs", "project=p&status=review&name=n&limit=5&cursor=c", None),
-        (
-            "POST",
-            "/agent/v1/specs",
-            "",
-            {"project": "p", "name": "my-spec", "title": "T", "labels": ["a"]},
-        ),
         ("PATCH", "/agent/v1/specs/S-3", "", {"version": 2, "title": "N", "labels": ["b"]}),
         ("GET", "/agent/v1/specs/S-3/comments", "path=a.md&open=true", None),
     ]

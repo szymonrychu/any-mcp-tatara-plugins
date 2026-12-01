@@ -182,21 +182,24 @@ DESCRIPTIONS: dict[str, str] = {
     "a suggestion (op dismiss, superleader). Errors: 404 not_found, 422 invalid_request.",
     "spec_comments": "List the open comments of a spec (open false: all), bodies cut. "
     "Errors: 404 not_found.",
-    "spec_create": "Create an empty spec. Errors: 409 conflict, 422 invalid_request.",
     "spec_delete": "Superleader: delete a spec. Errors: 403 forbidden, 404 not_found.",
     "spec_get": "Read one spec with its documents (no bodies), the versions of a document, or "
     "one section. Errors: 404 not_found.",
     "spec_list": "List specs, newest first, without document bodies. Errors: 404 not_found.",
     "spec_pull": "Copy the documents of a spec into files in your workdir. "
     "Errors: local_changes, 404 not_found.",
-    "spec_push": "Write workdir files to a spec as new document versions. "
-    "Errors: 412 stale_version, payload_too_large, 422 invalid_request.",
+    "spec_push": "Write workdir files to a spec as new document versions. With name and title "
+    "(no spec) it creates the spec with all files in one request, the only way to create one: "
+    "needs research.md or research/<topic>.md and plan.md with a mermaid block. "
+    "Errors: 412 stale_version, payload_too_large, 422 spec_documents_missing, "
+    "422 invalid_request.",
     "spec_queue": "Read the implementation start queue of a project, or move an item "
     "(superleader). Errors: 403 superleader_only, 409 not_queued, 422 invalid_request.",
     "spec_update": "Edit a spec's title, status, labels or project, or assign it to you. "
     "Errors: 412 stale_version, 409 decisions_open.",
     "task_comment": "Add a comment to a task. Errors: 404 not_found.",
-    "task_create": "Create a task on the task board. Errors: 422 invalid_request.",
+    "task_create": "Create a task on the task board. spec is required for kind=task (else 422 "
+    "spec_required); kind=idea needs none. Errors: 422 spec_required, 422 invalid_request.",
     "task_get": "Read one task or plan step by view (summary, open_decisions, todo, events, "
     "comments). Errors: 404 not_found.",
     "task_list": "List task summaries, blocked first, paged by cursor. "
