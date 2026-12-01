@@ -29,6 +29,7 @@ class Board:
             "S-3": {"key": "S-3", "name": "my-spec", "project": "p", "docs": {}}
         }
         self.stale: set[str] = set()
+        self.create_error: dict[str, Any] | None = None
 
     def add(self, path: str, body: str, version: int = 1) -> None:
         self.specs["S-3"]["docs"][path] = {"version": version, "body": body}
@@ -85,11 +86,24 @@ class Board:
                 },
             )
         if p == "/agent/v1/specs" and request.method == "POST":
-            body = json.loads(request.content)
-            key = f"S-{len(self.specs) + 10}"
-            self.specs[key] = {"key": key, "name": body["name"], "project": "p", "docs": {}}
-            return httpx.Response(201, json={"key": key, "name": body["name"], "documents": []})
+            return self.create(request)
         return httpx.Response(404, json={"error": {"code": "not_found"}})
+
+    def create(self, request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        key = f"S-{len(self.specs) + 10}"
+        if self.create_error is not None:
+            return httpx.Response(422, json={"error": self.create_error})
+        docs = {d["path"]: {"version": 1, "body": d["body"]} for d in body.get("docs", [])}
+        self.specs[key] = {"key": key, "name": body["name"], "project": "p", "docs": docs}
+        return httpx.Response(
+            201,
+            json={
+                "key": key,
+                "name": body["name"],
+                "documents": [{"path": k, "version": 1} for k in docs],
+            },
+        )
 
     def puts(self) -> list[Any]:
         return [json.loads(c) for m, _, _, c in self.requests if m == "PUT"]
@@ -269,6 +283,69 @@ async def test_push_creates_spec_when_name_new(tmp_path: Path) -> None:
     created = [json.loads(c) for m, _, _, c in board.requests if m == "POST"][0]
     assert created["name"] == "fresh" and created["title"] == "Fresh" and created["project"] == "p"
     assert json.loads((tmp_path / "d" / ".spec.json").read_text())["key"] == "S-11"
+    assert created["docs"] == [{"path": "plan.md", "body": "x", "note": "first"}]
+    assert out["files"] == [{"path": "plan.md", "version": 1}]
+    assert not any(m == "PUT" for m, _, _, _ in board.requests)
+
+
+async def test_push_create_error_shows_code_and_missing(tmp_path: Path) -> None:
+    board = Board()
+    board.create_error = {
+        "code": "spec_documents_missing",
+        "message": "spec needs research and plan",
+        "missing": ["research.md", "plan.md"],
+    }
+    (tmp_path / "d").mkdir()
+    (tmp_path / "d" / "notes.md").write_text("x")
+    async with harness(board, tmp_path) as h:
+        res = await h.call(
+            "orchestrator_spec_push",
+            {"name": "fresh", "title": "Fresh", "dir": "d", "files": ["notes.md"], "note": "n"},
+        )
+    assert res.is_error
+    assert "spec_documents_missing" in res.text and "research.md, plan.md" in res.text
+    error = res.structured["error"]
+    assert error["code"] == "spec_documents_missing"
+    assert error["missing"] == ["research.md", "plan.md"]
+
+
+async def test_push_create_oversize_body_refused_with_guidance(tmp_path: Path) -> None:
+    board = Board()
+    (tmp_path / "d").mkdir()
+    for doc in ("research.md", "plan.md"):
+        (tmp_path / "d" / doc).write_text("x" * (150 * 1024))
+    async with harness(board, tmp_path) as h:
+        res = await h.call(
+            "orchestrator_spec_push",
+            {
+                "name": "fresh",
+                "title": "Fresh",
+                "dir": "d",
+                "files": ["research.md", "plan.md"],
+                "note": "n",
+            },
+        )
+    assert res.is_error
+    assert "payload_too_large" in res.text and "research and plan.md" in res.text
+    assert not any(m == "POST" for m, _, _, _ in board.requests)
+
+
+async def test_push_create_default_client_key_is_stable(tmp_path: Path) -> None:
+    keys = []
+    for _ in range(2):
+        board = Board()
+        (tmp_path / "d").mkdir(exist_ok=True)
+        (tmp_path / "d" / "plan.md").write_text("x")
+        async with harness(board, tmp_path) as h:
+            res = await h.call(
+                "orchestrator_spec_push",
+                {"name": "fresh", "title": "F", "dir": "d", "files": ["plan.md"], "note": "n"},
+            )
+        assert not res.is_error, res.text
+        keys.append(
+            [json.loads(c) for m, _, _, c in board.requests if m == "POST"][0]["client_key"]
+        )
+    assert keys[0] == keys[1] and keys[0].startswith("push-create-")
 
 
 async def test_push_to_existing_name_does_not_create(tmp_path: Path) -> None:
@@ -531,7 +608,7 @@ async def test_push_non_stale_error_keeps_earlier_results(tmp_path: Path) -> Non
     assert not res.is_error, res.text
     assert json.loads(res.text)["files"] == [
         {"path": "a.md", "version": 1},
-        {"path": "b.md", "error": "upstream_422"},
+        {"path": "b.md", "error": "invalid"},
     ]
 
 
@@ -555,3 +632,36 @@ async def test_long_client_keys_do_not_collide(tmp_path: Path) -> None:
     assert not res.is_error, res.text
     keys = [p["client_key"] for p in board.puts()]
     assert len(set(keys)) == 2 and all(len(k) <= 200 for k in keys)
+
+
+async def test_push_put_error_shows_code_and_missing(tmp_path: Path) -> None:
+    board = Board()
+    inner = board.__call__
+
+    def failing(request: httpx.Request) -> httpx.Response:
+        if request.method == "PUT":
+            body = {"error": {"code": "spec_documents_missing", "missing": ["research.md"]}}
+            return httpx.Response(422, json=body)
+        return inner(request)
+
+    (tmp_path / "d").mkdir()
+    (tmp_path / "d" / "a.md").write_text("a")
+    async with PluginHarness(
+        OrchestratorPlugin,
+        config={
+            "base_url": "http://orch.test:8081",
+            "token": "tok-for-tests",
+            "session": "s-1",
+            "agent": "agent-0",
+            "slug": "my-hive",
+            "workdir": str(tmp_path),
+        },
+        name="orchestrator",
+        transport=httpx.MockTransport(failing),
+    ) as h:
+        res = await h.call(
+            "orchestrator_spec_push", {"spec": "S-3", "dir": "d", "files": ["a.md"], "note": "n"}
+        )
+    assert json.loads(res.text)["files"] == [
+        {"path": "a.md", "error": "spec_documents_missing", "missing": ["research.md"]}
+    ]

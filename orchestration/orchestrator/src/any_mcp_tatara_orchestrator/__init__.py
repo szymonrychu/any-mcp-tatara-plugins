@@ -72,6 +72,7 @@ _BASE = "/agent/v1"
 _NEXT_CURSOR_HEADER = "x-next-before-id"
 _ERROR_LIMIT = 1000
 _TAIL_ITEMS = 10
+_MISSING_INLINE_ITEMS = 30
 _TAIL_LIMIT = 600
 # Answers the plugin shrinks itself are read whole, bounded: the default read cap is the output
 # budget in bytes and would cut a larger body into invalid JSON.
@@ -328,6 +329,9 @@ def _leads(me: Any) -> bool | None:
     if me.get("leader") is None:
         return None
     return me["leader"] == me["pod_name"]
+
+
+_INLINE_MISSING = frozenset({"spec_documents_missing"})
 
 
 class OrchestratorPlugin(Plugin):
@@ -683,6 +687,8 @@ class OrchestratorPlugin(Plugin):
                 rejects = error.get("rejects")
                 if isinstance(rejects, int) and not isinstance(rejects, bool):
                     extra["rejects"] = rejects
+                if code in _INLINE_MISSING and isinstance(extra.get("missing"), list):
+                    message += f" [missing: {', '.join(extra['missing'][:_MISSING_INLINE_ITEMS])}]"
                 decisions = error.get("decisions")
                 if isinstance(decisions, list) and all(isinstance(d, dict) for d in decisions):
                     extra["decisions"] = decisions

@@ -114,31 +114,6 @@ def spec_tools(base_url: str) -> list[ToolSpec]:
             query=("project", "status", "label", "name", "limit", "cursor"),
         ),
         row(
-            "spec_create",
-            "POST",
-            "/specs",
-            DESCRIPTIONS["spec_create"],
-            _schema(
-                {
-                    "project": {
-                        "type": "string",
-                        "description": _PROJECT_RULE
-                        + " Omitted: your home project (a superleader: default).",
-                    },
-                    "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"},
-                    "title": {"type": "string", "minLength": 1, "maxLength": 200},
-                    "labels": _labels("Labels of the spec."),
-                    "client_key": {
-                        "type": "string",
-                        "description": "Idempotency key chosen by you, stable across retries.",
-                    },
-                },
-                ("name", "title"),
-            ),
-            _hints(),
-            "*",
-        ),
-        row(
             "spec_update",
             "PATCH",
             "/specs/{spec}",
