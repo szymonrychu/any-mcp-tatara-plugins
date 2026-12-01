@@ -309,10 +309,43 @@ async def test_push_create_error_shows_code_and_missing(tmp_path: Path) -> None:
     assert error["missing"] == ["research.md", "plan.md"]
 
 
-async def test_push_no_spec_create_tool(tmp_path: Path) -> None:
-    async with harness(Board(), tmp_path) as h:
-        names = {t["name"] for t in await h.list_tools()}
-    assert "orchestrator_spec_create" not in names
+async def test_push_create_oversize_body_refused_with_guidance(tmp_path: Path) -> None:
+    board = Board()
+    (tmp_path / "d").mkdir()
+    for doc in ("research.md", "plan.md"):
+        (tmp_path / "d" / doc).write_text("x" * (150 * 1024))
+    async with harness(board, tmp_path) as h:
+        res = await h.call(
+            "orchestrator_spec_push",
+            {
+                "name": "fresh",
+                "title": "Fresh",
+                "dir": "d",
+                "files": ["research.md", "plan.md"],
+                "note": "n",
+            },
+        )
+    assert res.is_error
+    assert "payload_too_large" in res.text and "research and plan.md" in res.text
+    assert not any(m == "POST" for m, _, _, _ in board.requests)
+
+
+async def test_push_create_default_client_key_is_stable(tmp_path: Path) -> None:
+    keys = []
+    for _ in range(2):
+        board = Board()
+        (tmp_path / "d").mkdir(exist_ok=True)
+        (tmp_path / "d" / "plan.md").write_text("x")
+        async with harness(board, tmp_path) as h:
+            res = await h.call(
+                "orchestrator_spec_push",
+                {"name": "fresh", "title": "F", "dir": "d", "files": ["plan.md"], "note": "n"},
+            )
+        assert not res.is_error, res.text
+        keys.append(
+            [json.loads(c) for m, _, _, c in board.requests if m == "POST"][0]["client_key"]
+        )
+    assert keys[0] == keys[1] and keys[0].startswith("push-create-")
 
 
 async def test_push_to_existing_name_does_not_create(tmp_path: Path) -> None:
@@ -599,3 +632,36 @@ async def test_long_client_keys_do_not_collide(tmp_path: Path) -> None:
     assert not res.is_error, res.text
     keys = [p["client_key"] for p in board.puts()]
     assert len(set(keys)) == 2 and all(len(k) <= 200 for k in keys)
+
+
+async def test_push_put_error_shows_code_and_missing(tmp_path: Path) -> None:
+    board = Board()
+    inner = board.__call__
+
+    def failing(request: httpx.Request) -> httpx.Response:
+        if request.method == "PUT":
+            body = {"error": {"code": "spec_documents_missing", "missing": ["research.md"]}}
+            return httpx.Response(422, json=body)
+        return inner(request)
+
+    (tmp_path / "d").mkdir()
+    (tmp_path / "d" / "a.md").write_text("a")
+    async with PluginHarness(
+        OrchestratorPlugin,
+        config={
+            "base_url": "http://orch.test:8081",
+            "token": "tok-for-tests",
+            "session": "s-1",
+            "agent": "agent-0",
+            "slug": "my-hive",
+            "workdir": str(tmp_path),
+        },
+        name="orchestrator",
+        transport=httpx.MockTransport(failing),
+    ) as h:
+        res = await h.call(
+            "orchestrator_spec_push", {"spec": "S-3", "dir": "d", "files": ["a.md"], "note": "n"}
+        )
+    assert json.loads(res.text)["files"] == [
+        {"path": "a.md", "error": "spec_documents_missing", "missing": ["research.md"]}
+    ]

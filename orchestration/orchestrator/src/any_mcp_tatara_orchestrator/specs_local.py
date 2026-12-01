@@ -375,12 +375,12 @@ async def spec_push(http: httpx.AsyncClient, cfg: Any, args: Mapping[str, Any]) 
         directory = confine(_default_dir(name), root)
     texts = {doc: _read_file(directory, root, doc) for doc in files}
     base_docs, shas = _load_sidecar(directory, key) if key else ({}, {})
-    # The size check runs on the encoded request, before the spec is created or any PUT is sent.
+    if create is not None:
+        return await _push_create(http, cfg, create, files, texts, note, directory, args)
+    # The size check runs on the encoded request, before any PUT is sent.
     for doc in files:
         base = base_docs.get(doc, 0)
         _encode_put(texts[doc], base, note, _client_key(args, doc, base, texts[doc]))
-    if create is not None:
-        return await _push_create(http, cfg, create, files, texts, note, directory, args)
     results: list[dict[str, Any]] = []
     docs = dict(base_docs)
     for doc in files:
@@ -442,11 +442,19 @@ async def _push_create(  # noqa: PLR0913
     its documents (research, plan, mermaid). An upstream error propagates to ``on_error`` with
     its code and ``missing`` list."""
     body = {**create, "docs": [{"path": d, "body": texts[d], "note": note} for d in files]}
-    if args.get("client_key"):
-        body["client_key"] = str(args["client_key"])
+    # A default key makes a retry after a lost response replay instead of hitting the name.
+    body["client_key"] = (
+        str(args["client_key"])
+        if args.get("client_key")
+        else "push-create-"
+        + _sha("\0".join([str(create.get("name")), *(f"{d}\0{texts[d]}" for d in files)]))[:16]
+    )
     data = json.dumps(body, ensure_ascii=False).encode("utf-8")
     if len(data) > MAX_REQUEST_BYTES:
-        raise SpecLocalError("payload_too_large: split the documents")
+        raise SpecLocalError(
+            "payload_too_large: the create request is over 256 KiB; create the spec with only "
+            "research and plan.md (the required documents) first, then push the other files"
+        )
     created = (await _request(http, cfg, "POST", "/specs", content=data)).json()
     key = str(created["key"])
     versions = {
