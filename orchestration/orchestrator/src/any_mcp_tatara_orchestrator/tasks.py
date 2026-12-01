@@ -224,7 +224,7 @@ _ANSWER_REF = {
     "description": "Id of the user's chat message that carries the answer.",
 }
 _NOTE = {"type": "string", "description": "Optional free text from the user's answer."}
-_DECISION_ANSWERED = {
+DECISION_ANSWERED = {
     "type": "object",
     "description": (
         "Record the user's answer given in chat at the same time as the decision "
@@ -463,7 +463,7 @@ def task_tools(base_url: str) -> list[ToolSpec]:
                         "description": "2 to 8 options; exactly one has recommended true.",
                     },
                     "client_key": {"type": "string", "description": "Idempotency key."},
-                    "answered": _DECISION_ANSWERED,
+                    "answered": DECISION_ANSWERED,
                 },
                 ("key", "question", "options"),
             ),

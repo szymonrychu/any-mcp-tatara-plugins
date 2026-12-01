@@ -35,7 +35,7 @@ from .specs_local import (
     _write_text,
     confine,
 )
-from .tasks import _DECISION_ANSWERED
+from .tasks import DECISION_ANSWERED
 
 __all__ = ["local_plan_specs", "plan_export", "plan_questions_ask", "plan_steps_push"]
 
@@ -64,7 +64,7 @@ _QUESTION = {
         "question": {"type": "string", "minLength": 1, "maxLength": 2000},
         "context": {"type": "string"},
         "options": {"type": "array", "minItems": 2, "maxItems": 8, "items": _QUESTION_OPTION},
-        "answered": _DECISION_ANSWERED,
+        "answered": DECISION_ANSWERED,
     },
     "required": ["question", "options"],
     "additionalProperties": False,
