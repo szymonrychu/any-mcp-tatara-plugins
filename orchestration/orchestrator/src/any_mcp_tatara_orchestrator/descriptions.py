@@ -185,10 +185,10 @@ DESCRIPTIONS: dict[str, str] = {
     "spec_delete": "Superleader: delete a spec. Errors: 403 forbidden, 404 not_found.",
     "spec_get": "Read one spec with its documents (no bodies), the versions of a document, or "
     "one section. Errors: 404 not_found.",
-    "spec_list": "List specs, newest first, without document bodies. Each row carries "
-    "open_questions and pending_approvals counts and previous_status. status=blocked or "
-    "blocked=true lists blocked specs: a spec is blocked while a task of it has an open question "
-    "or approval, or while it waits for approval in review. Errors: 404 not_found.",
+    "spec_list": "List specs, newest first, no bodies; rows carry open_questions, "
+    "pending_approvals, previous_status. blocked: an open decision or approval. in_progress: "
+    "server-set at the first plan_step_next claim, cleared on archive, never set by agents. "
+    "Errors: 404 not_found.",
     "spec_pull": "Copy the documents of a spec into files in your workdir. "
     "Errors: local_changes, 404 not_found.",
     "spec_push": "Write workdir files to a spec as new document versions. With name and title "
@@ -198,8 +198,9 @@ DESCRIPTIONS: dict[str, str] = {
     "422 invalid_request.",
     "spec_queue": "Read the implementation start queue of a project, or move an item "
     "(superleader). Errors: 403 superleader_only, 409 not_queued, 422 invalid_request.",
-    "spec_update": "Edit a spec's title, status (draft, review, approved, archived; blocked is "
-    "set by the server, never by you), labels or project, or assign it to you. "
+    "spec_update": "Edit a spec's title, status (draft, review, approved, archived; blocked and "
+    "in_progress are set by the server, never by you: in_progress at the first plan_step_next "
+    "claim of an approved spec, cleared on archive), labels or project, or assign it to you. "
     "Errors: 412 stale_version, 409 decisions_open.",
     "task_comment": "Add a comment to a task. Errors: 404 not_found.",
     "task_create": "Create a task on the task board. spec is required for kind=task (else 422 "

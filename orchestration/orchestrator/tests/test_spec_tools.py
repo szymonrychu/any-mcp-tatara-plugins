@@ -120,10 +120,11 @@ async def test_rows_call_their_routes() -> None:
     ]
 
 
-def test_blocked_is_listable_but_not_settable() -> None:
+def test_server_set_statuses_are_listable_but_not_settable() -> None:
     tools = {s.name: s for s in spec_tools("http://x")}
     listing = tools["spec_list"].input_schema["properties"]
     assert "blocked" in listing["status"]["enum"]
+    assert "in_progress" in listing["status"]["enum"]
     assert listing["blocked"]["type"] == "boolean"
     assert tools["spec_update"].input_schema["properties"]["status"]["enum"] == (
         "draft",
