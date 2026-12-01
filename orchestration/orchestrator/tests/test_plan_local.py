@@ -29,6 +29,7 @@ class Board:
         self.put_status = 200
         self.withdraw_status = 200
         self.post_fail_on: str | None = None
+        self.post_conflict_on: str | None = None
 
     def add_decision(
         self, question: str, options: list[dict[str, Any]], status: str = "open"
@@ -100,6 +101,9 @@ class Board:
                 },
             )
         if m := re.fullmatch(r"/agent/v1/tasks/(T-\d+)/decisions", p):
+            if body["question"] == self.post_conflict_on:
+                error = {"code": "ask_in_chat", "message": "ask in chat first"}
+                return httpx.Response(409, json={"error": error})
             if body["question"] == self.post_fail_on:
                 return httpx.Response(500, json={"error": {"code": "boom"}})
             replay = next(
@@ -532,3 +536,24 @@ async def test_withdraw_answered_meanwhile_is_noted(tmp_path: Path) -> None:
         res = await ask(h, [question(options=opts(("A MVP", True), ("C", False)))])
     row = json.loads(res.text)[0]
     assert row["action"] == "posted" and "answered meanwhile" in row["note"]
+
+
+async def test_answered_is_passed_through_on_the_decision_post(tmp_path: Path) -> None:
+    board = Board()
+    answered = {"answer": "A MVP", "answer_ref": "m-42", "note": "chat"}
+    async with harness(board, tmp_path) as h:
+        res = await ask(h, [{**question(), "answered": answered}, question("Second?")])
+    assert not res.is_error, res.text
+    first, second = (body for _, _, body in board.writes("/decisions"))
+    assert first["answered"] == answered
+    assert "answered" not in second
+
+
+async def test_ask_in_chat_conflict_is_a_failed_row_with_the_hint(tmp_path: Path) -> None:
+    board = Board()
+    board.post_conflict_on = "Which db?"
+    async with harness(board, tmp_path) as h:
+        res = await ask(h, [question()])
+    row = json.loads(res.text)[0]
+    assert row["action"] == "failed"
+    assert "ask_in_chat" in row["note"] and "ask in chat first" in row["note"]
