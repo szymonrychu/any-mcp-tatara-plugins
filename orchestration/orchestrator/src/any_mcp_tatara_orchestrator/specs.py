@@ -22,6 +22,7 @@ __all__ = ["SPEC_KEY_PATTERN", "SPEC_MERGED", "SPEC_PARAM", "spec_tools"]
 _BASE = "/agent/v1"
 SPEC_KEY_PATTERN = "^S-[1-9][0-9]{0,17}$"
 _STATUS = ["draft", "review", "approved", "archived"]
+_LIST_STATUS = [*_STATUS, "blocked"]
 _LABEL_RULE = (
     "Labels are trimmed and lowercased by the server and must then match ^[a-z0-9-_.:]{1,40}$."
 )
@@ -99,7 +100,11 @@ def spec_tools(base_url: str) -> list[ToolSpec]:
             _schema(
                 {
                     "project": {"type": "string", "description": _PROJECT_RULE},
-                    "status": {"type": "string", "enum": _STATUS},
+                    "status": {"type": "string", "enum": _LIST_STATUS},
+                    "blocked": {
+                        "type": "boolean",
+                        "description": "true: only blocked specs; false: only unblocked specs.",
+                    },
                     "label": {
                         "type": "array",
                         "items": {"type": "string", "maxLength": 40},
@@ -111,7 +116,7 @@ def spec_tools(base_url: str) -> list[ToolSpec]:
                 }
             ),
             _hints(read_only=True, idempotent=True),
-            query=("project", "status", "label", "name", "limit", "cursor"),
+            query=("project", "status", "blocked", "label", "name", "limit", "cursor"),
         ),
         row(
             "spec_update",

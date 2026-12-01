@@ -90,7 +90,17 @@ async def test_rows_call_their_routes() -> None:
         return httpx.Response(200, json={"key": "S-3", "items": []})
 
     calls: list[tuple[str, dict[str, Any]]] = [
-        ("spec_list", {"project": "p", "status": "review", "name": "n", "limit": 5, "cursor": "c"}),
+        (
+            "spec_list",
+            {
+                "project": "p",
+                "status": "blocked",
+                "blocked": True,
+                "name": "n",
+                "limit": 5,
+                "cursor": "c",
+            },
+        ),
         ("spec_update", {"spec": "S-3", "version": 2, "title": "N", "labels": ["b"]}),
         ("spec_comments", {"spec": "S-3", "path": "a.md", "open": True}),
     ]
@@ -99,10 +109,28 @@ async def test_rows_call_their_routes() -> None:
             res = await h.call(f"orchestrator_{name}", args)
             assert not res.is_error, (name, res.text)
     assert seen == [
-        ("GET", "/agent/v1/specs", "project=p&status=review&name=n&limit=5&cursor=c", None),
+        (
+            "GET",
+            "/agent/v1/specs",
+            "project=p&status=blocked&blocked=true&name=n&limit=5&cursor=c",
+            None,
+        ),
         ("PATCH", "/agent/v1/specs/S-3", "", {"version": 2, "title": "N", "labels": ["b"]}),
         ("GET", "/agent/v1/specs/S-3/comments", "path=a.md&open=true", None),
     ]
+
+
+def test_blocked_is_listable_but_not_settable() -> None:
+    tools = {s.name: s for s in spec_tools("http://x")}
+    listing = tools["spec_list"].input_schema["properties"]
+    assert "blocked" in listing["status"]["enum"]
+    assert listing["blocked"]["type"] == "boolean"
+    assert tools["spec_update"].input_schema["properties"]["status"]["enum"] == (
+        "draft",
+        "review",
+        "approved",
+        "archived",
+    )
 
 
 async def test_approved_is_sent_unchanged_and_the_409_is_surfaced() -> None:
