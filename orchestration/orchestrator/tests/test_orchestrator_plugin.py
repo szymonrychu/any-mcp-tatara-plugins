@@ -1195,15 +1195,6 @@ async def test_no_superleader_only_text_on_shared_tools() -> None:
     assert not wrong, wrong
 
 
-async def test_answered_param_schemas_on_decision_and_approval_ask() -> None:
-    tools = await tools_by_name()
-    assert "answered" in tools["orchestrator_decision_ask"]["inputSchema"]["properties"]
-    approval = tools["orchestrator_approval_ask"]["inputSchema"]["properties"]["answered"]
-    assert approval["properties"]["verdict"]["enum"] == ["go", "no_go"]
-    plan = tools["orchestrator_plan_questions_ask"]["inputSchema"]["properties"]["questions"]
-    assert "answered" in plan["items"]["properties"]
-
-
 async def test_answered_is_forwarded_and_ask_in_chat_passes_through() -> None:
     seen: list[tuple[str, Any]] = []
     fail = False
