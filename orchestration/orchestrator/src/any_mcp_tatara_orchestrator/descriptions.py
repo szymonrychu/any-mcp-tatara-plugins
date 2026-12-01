@@ -23,7 +23,9 @@ DESCRIPTIONS: dict[str, str] = {
     "Errors: 403 forbidden.",
     "approval_ask": "Ask the user a yes/no permission to act on a task (merge, deploy, delete); "
     "not blocking, the verdict arrives as a chat message. "
-    "Errors: 404 not_found, 422 invalid_request.",
+    "Sessions whose preset has questions: ask in chat first, then record the verdict with "
+    "answered (verdict go or no_go, answer_ref = the user's chat message id). "
+    "Errors: 404 not_found, 409 ask_in_chat, 422 invalid_request.",
     "approval_list": "List your own approvals with status and verdict. Errors: 403 forbidden.",
     "backups": "Superleader: list backups, or the versions of one (name), or the files of a "
     "version. Errors: 400 bad_request, 404 backup_not_found, 404 version_not_found, "
@@ -48,7 +50,9 @@ DESCRIPTIONS: dict[str, str] = {
     "chat_rooms": "List the chat rooms you may post to (scope own), or the rooms of your "
     "projects with settings (scope projects); leader only. Errors: 403 forbidden.",
     "decision_ask": "Ask the user a decision on a task with 2 to 8 options, one recommended; "
-    "the only channel for a question to the user. Errors: 404 not_found, 422 invalid_request.",
+    "sessions whose preset has questions: ask in chat first, then record the decision "
+    "with answered (answer, answer_ref = the user's chat message id). "
+    "Errors: 404 not_found, 409 ask_in_chat, 422 invalid_request.",
     "decision_withdraw": "Withdraw an open decision you asked (a superleader: any) with a "
     "reason and an outcome. Errors: 409 conflict, 422 invalid_request.",
     "handoff_submit": "Submit your handoff when your work is safe to hand over, or with "
@@ -94,8 +98,10 @@ DESCRIPTIONS: dict[str, str] = {
     "reading. Errors: 404 not_found, 422 invalid_request.",
     "plan_get": "Read the plan of a spec: view header, steps or gate (approvable, open "
     "decisions). Errors: 404 not_found.",
-    "plan_questions_ask": "Ask the gate questions of a spec as decisions on its gate task. "
-    "Errors: 404 not_found, 422 invalid_request.",
+    "plan_questions_ask": "Ask the gate questions of a spec as decisions on its gate task; "
+    "a question may carry answered (answer, answer_ref = the user's chat message id) when "
+    "the user already answered it in chat. "
+    "Errors: 404 not_found, 409 ask_in_chat, 422 invalid_request.",
     "plan_set": "Replace the plan header of a spec. Errors: 412 stale_version, "
     "422 invalid_request.",
     "plan_step_next": "Take (claim true: assign and start) the first ready step of a plan "

@@ -47,7 +47,7 @@ confirmation (key, version, url; `todo` also the `[id, text]` items). `todo(op, 
 `session_labels(op?, slug?, labels)` replaces the own session's labels (`set`, `PUT /session/labels`)
 or, for a superleader, another's (`update`, `PUT /admin/sessions/{slug}/labels`). A plan step is a
 task: `task_get` shows its step, depends_on, refs and model, `task_update` takes `model` and `refs`. `approval_ask` (POST
-`/tasks/{key}/approvals`) asks a yes/no permission to act on a task and answers id, task_key,
+`/tasks/{key}/approvals`) asks a yes/no permission to act on a task (optional `answered {verdict go|no_go, answer_ref, note?}` records a verdict the user gave in chat; `decision_ask` takes `answered {answer, answer_ref, note?}` likewise, `answer_ref` being the user's chat message id; both, and `plan_questions_ask`, may answer 409 `ask_in_chat` when the session must ask in chat first) and answers id, task_key,
 status, url and expires_at; `approval_list` (GET `/approvals`, `status` open by default) lists the
 agent's own approvals compactly (title, status, verdict, note, expires_at). The verdict arrives as
 a chat message; the task read with `task_get` is the authority. A task answer over the
@@ -80,7 +80,9 @@ keys); `plan_export {spec, dir?}` writes `plan-steps.md` (header and every step,
 `.scratchpad/<spec name>/spec/` by default; `plan_questions_ask {spec, task?, questions}` posts the gate questions as
 decisions on the gate task (`GET /specs/{spec}/gate`, or `task`), exactly one recommended option per question checked
 before any request, idempotent across sessions (same question and options: skipped; answered: never re-asked; changed
-options: posted anew and the old one withdrawn with `superseded_by`).
+options: posted anew and the old one withdrawn with `superseded_by`). A question may carry
+`answered {answer, answer_ref, note?}` (the user already answered it in chat; passed through on the decisions POST); a
+`409 ask_in_chat` on the POST becomes a `failed` row carrying the relay hint.
 
 Superleader admin tools (`admin.py`: one declarative row per route of `/agent/v1/admin`, plus
 merged tools (S-83 905-916) whose argument picks the route; the orchestrator refuses them unless

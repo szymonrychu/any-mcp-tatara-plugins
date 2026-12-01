@@ -1193,3 +1193,38 @@ async def test_no_superleader_only_text_on_shared_tools() -> None:
         if re.search(r"superleader( only|, read only)", on[f"orchestrator_{n}"], re.I)
     ]
     assert not wrong, wrong
+
+
+async def test_answered_is_forwarded_and_ask_in_chat_passes_through() -> None:
+    seen: list[tuple[str, Any]] = []
+    fail = False
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.url.path, json.loads(request.content)))
+        if fail:
+            error = {"code": "ask_in_chat", "message": "ask the user in chat first"}
+            return httpx.Response(409, json={"error": error})
+        return httpx.Response(200, json={"id": 1, "task_key": "T-1", "status": "answered"})
+
+    options = [{"label": "a", "recommended": True}, {"label": "b", "recommended": False}]
+    decision = {
+        "key": "T-1",
+        "question": "q?",
+        "options": options,
+        "answered": {"answer": "a", "answer_ref": "m-1"},
+    }
+    approval = {
+        "key": "T-1",
+        "title": "t",
+        "answered": {"verdict": "no_go", "answer_ref": "m-2", "note": "later"},
+    }
+    async with harness(handler) as h:
+        await h.call("orchestrator_decision_ask", decision)
+        await h.call("orchestrator_approval_ask", approval)
+        fail = True
+        res = await h.call("orchestrator_decision_ask", decision)
+    assert seen[0][1]["answered"] == decision["answered"]
+    assert seen[1][1]["answered"] == approval["answered"]
+    assert res.is_error and "ask the user in chat first" in res.text
+    assert res.structured["error"]["code"] == "ask_in_chat"
+    assert res.structured["error"]["status"] == 409

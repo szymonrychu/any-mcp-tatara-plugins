@@ -35,6 +35,7 @@ from .specs_local import (
     _write_text,
     confine,
 )
+from .tasks import DECISION_ANSWERED
 
 __all__ = ["local_plan_specs", "plan_export", "plan_questions_ask", "plan_steps_push"]
 
@@ -63,6 +64,7 @@ _QUESTION = {
         "question": {"type": "string", "minLength": 1, "maxLength": 2000},
         "context": {"type": "string"},
         "options": {"type": "array", "minItems": 2, "maxItems": 8, "items": _QUESTION_OPTION},
+        "answered": DECISION_ANSWERED,
     },
     "required": ["question", "options"],
     "additionalProperties": False,
@@ -312,6 +314,25 @@ async def _gate_task(http: httpx.AsyncClient, cfg: Any, key: str, task: object) 
     return _task_key(gate)
 
 
+def _failed_note(exc: UpstreamError) -> str:
+    status = exc.response.status
+    try:
+        error = exc.response.json()["error"]
+    except Exception:
+        error = {}
+    if status == 409 and error.get("code") == "ask_in_chat":
+        return f"not posted, 409 ask_in_chat: {error.get('message', '')}".strip()
+    return f"not posted, relay answered {status}; repeat the call"
+
+
+def _decision_body(item: dict[str, Any], options: list[dict[str, Any]], key: str) -> dict[str, Any]:
+    body: dict[str, Any] = {"question": item["question"], "options": options, "client_key": key}
+    for name in ("context", "answered"):
+        if item.get(name):
+            body[name] = item[name]
+    return body
+
+
 def _row(
     question: str, decision_id: object, action: str, note: str | None = None
 ) -> dict[str, Any]:
@@ -355,13 +376,7 @@ async def plan_questions_ask(
             rows.append(_row(text, current["id"], "skipped"))
             continue
         prior = [d["id"] for d in history if d.get("question") == text]
-        body: dict[str, Any] = {
-            "question": text,
-            "options": options,
-            "client_key": f"gate-{spec_number}-{_digest(text, options, prior)}",
-        }
-        if item.get("context"):
-            body["context"] = item["context"]
+        body = _decision_body(item, options, f"gate-{spec_number}-{_digest(text, options, prior)}")
         try:
             created = (
                 await _request(
@@ -369,7 +384,7 @@ async def plan_questions_ask(
                 )
             ).json()
         except UpstreamError as exc:
-            note = f"not posted, relay answered {exc.response.status}; repeat the call"
+            note = _failed_note(exc)
             rows.append(_row(text, None, "failed", note))
             continue
         action = "posted"

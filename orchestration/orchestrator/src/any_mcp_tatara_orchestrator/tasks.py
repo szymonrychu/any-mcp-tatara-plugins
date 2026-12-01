@@ -218,6 +218,40 @@ _OPTION = {
     "required": ["label", "recommended"],
     "additionalProperties": False,
 }
+_ANSWER_REF = {
+    "type": "string",
+    "minLength": 1,
+    "description": "Id of the user's chat message that carries the answer.",
+}
+_NOTE = {"type": "string", "description": "Optional free text from the user's answer."}
+DECISION_ANSWERED = {
+    "type": "object",
+    "description": (
+        "Record the user's answer given in chat at the same time as the decision "
+        "(sessions whose preset has questions)."
+    ),
+    "properties": {
+        "answer": {"type": "string", "description": "The chosen option label."},
+        "answer_ref": _ANSWER_REF,
+        "note": _NOTE,
+    },
+    "required": ["answer", "answer_ref"],
+    "additionalProperties": False,
+}
+_APPROVAL_ANSWERED = {
+    "type": "object",
+    "description": (
+        "Record the user's verdict given in chat at the same time as the approval "
+        "(sessions whose preset has questions)."
+    ),
+    "properties": {
+        "verdict": {"type": "string", "enum": ["go", "no_go"]},
+        "answer_ref": _ANSWER_REF,
+        "note": _NOTE,
+    },
+    "required": ["verdict", "answer_ref"],
+    "additionalProperties": False,
+}
 _LABELS_OUT = {
     "type": "object",
     "properties": {
@@ -429,6 +463,7 @@ def task_tools(base_url: str) -> list[ToolSpec]:
                         "description": "2 to 8 options; exactly one has recommended true.",
                     },
                     "client_key": {"type": "string", "description": "Idempotency key."},
+                    "answered": DECISION_ANSWERED,
                 },
                 ("key", "question", "options"),
             ),
@@ -496,6 +531,7 @@ def task_tools(base_url: str) -> list[ToolSpec]:
                         "description": "Default 259200 (72 hours), at most 604800 (7 days).",
                     },
                     "client_key": {"type": "string", "description": "Idempotency key."},
+                    "answered": _APPROVAL_ANSWERED,
                 },
                 ("key", "title"),
             ),
