@@ -299,6 +299,15 @@ _CORE_MERGED = (
                 "type": "boolean",
                 "description": "create: delete the hook after its first fire.",
             },
+            "deliver_to": {
+                "type": "string",
+                "description": (
+                    "create, superleader only (403 deliver_to_forbidden otherwise): slug of "
+                    "another session in your scope (404 not_found) that receives the prompt "
+                    "as `Hook H-<n> fired (...) from <your slug>: <prompt>`. The hook dies "
+                    "with you or the recipient."
+                ),
+            },
         },
         {
             "create": Route(
@@ -318,6 +327,7 @@ _CORE_MERGED = (
                     "by_user",
                     "task",
                     "once",
+                    "deliver_to",
                 ),
                 body=True,
             ),
