@@ -44,7 +44,9 @@ def render_pdf(root: str, path: str, out: str | None) -> dict[str, object]:
     # Local images only, from the source directory; no network.
     policy = ResourceAccessPolicy(allow_remote=False, base_dir=src.parent)
     with target.open("wb") as fh:
-        result = pisa.CreatePDF(_document(src), dest=fh, encoding="utf-8", resource_policy=policy)
+        result = pisa.CreatePDF(
+            _document(src), dest=fh, encoding="utf-8", path=str(src), resource_policy=policy
+        )
     if result.err:
         target.unlink(missing_ok=True)
         raise ToolRefusal("render_failed")

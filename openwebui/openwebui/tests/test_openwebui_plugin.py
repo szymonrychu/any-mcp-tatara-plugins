@@ -182,6 +182,92 @@ async def test_oversized_upload_is_refused_locally(tmp_path: Path) -> None:
     assert relay.requests == []
 
 
+async def test_bundle_over_the_raw_limit_is_refused_before_any_request(tmp_path: Path) -> None:
+    relay = Relay()
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "index.html").write_text("x")
+    for i in range(2):
+        (site / f"b{i}.bin").write_bytes(b"\xff" * (10 * 1024 * 1024))
+    async with harness(relay, tmp_path) as h:
+        res = await h.call("openwebui_artifact_put", {"dir": "site"})
+    assert res.is_error and "too_large" in res.text and "18 MiB" in res.text
+    assert relay.requests == []
+
+
+@pytest.mark.parametrize("name", ["_x.txt", "a(1).pdf", "caf\u00e9.txt", ".env", "x" * 101])
+async def test_attach_with_a_name_the_connector_rejects_is_refused(
+    tmp_path: Path, name: str
+) -> None:
+    relay = Relay()
+    (tmp_path / name).write_text("x")
+    async with harness(relay, tmp_path) as h:
+        res = await h.call("openwebui_attach", {"path": name})
+    assert res.is_error and "name_invalid" in res.text
+    assert relay.requests == []
+
+
+async def test_artifact_default_name_from_an_invalid_dir_name_is_refused(tmp_path: Path) -> None:
+    relay = Relay()
+    site = tmp_path / "_site"
+    site.mkdir()
+    (site / "index.html").write_text("x")
+    async with harness(relay, tmp_path) as h:
+        bad = await h.call("openwebui_artifact_put", {"dir": "_site"})
+        assert bad.is_error and "name_invalid" in bad.text and relay.requests == []
+        ok = await h.call("openwebui_artifact_put", {"dir": "_site", "name": "site"})
+    assert not ok.is_error, ok.text
+
+
+async def test_symlinked_subdirectory_in_a_bundle_is_refused(tmp_path: Path) -> None:
+    relay = Relay()
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "index.html").write_text("x")
+    (tmp_path / "elsewhere").mkdir()
+    (site / "linked").symlink_to(tmp_path / "elsewhere", target_is_directory=True)
+    async with harness(relay, tmp_path) as h:
+        res = await h.call("openwebui_artifact_put", {"dir": "site"})
+    assert res.is_error and "symlink_refused" in res.text
+    assert relay.requests == []
+
+
+@pytest.mark.parametrize(
+    "tool,args,path",
+    [
+        ("openwebui_attach", {"path": "f.txt"}, "/attach"),
+        ("openwebui_post", {"text": "x"}, "/post"),
+    ],
+)
+async def test_uploads_get_a_longer_timeout_than_chat_calls(
+    tmp_path: Path, tool: str, args: dict[str, Any], path: str
+) -> None:
+    relay = Relay()
+    (tmp_path / "f.txt").write_text("x")
+    async with harness(relay, tmp_path) as h:
+        await h.call(tool, args)
+    timeout = relay.requests[-1].extensions["timeout"]
+    if path == "/attach":
+        assert timeout["read"] == 120.0
+    else:
+        assert timeout["read"] != 120.0
+
+
+@pytest.mark.parametrize("name", ["note.md", "page.html"])
+async def test_render_pdf_embeds_a_relative_local_image(tmp_path: Path, name: str) -> None:
+    from PIL import Image
+
+    Image.new("RGB", (8, 8), "red").save(tmp_path / "in.png")
+    (tmp_path / name).write_text(
+        "![x](in.png)" if name.endswith(".md") else '<html><body><img src="in.png"/></body></html>'
+    )
+    async with harness(Relay(), tmp_path) as h:
+        res = await h.call("openwebui_render_pdf", {"path": name})
+    assert not res.is_error, res.text
+    pdf = (tmp_path / json.loads(res.text)["path"]).read_bytes()
+    assert b"/Image" in pdf
+
+
 @pytest.mark.parametrize("tool", ["openwebui_attach", "openwebui_render_pdf"])
 @pytest.mark.parametrize("bad", ["/etc/passwd", "../escape.md", "a/../../escape.md"])
 async def test_paths_outside_the_workdir_are_refused(tmp_path: Path, tool: str, bad: str) -> None:

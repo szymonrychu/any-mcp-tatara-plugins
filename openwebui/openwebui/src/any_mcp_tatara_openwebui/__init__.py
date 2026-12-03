@@ -11,12 +11,14 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 import httpx
-from pydantic import BaseModel, ConfigDict, model_validator
+from httpx import USE_CLIENT_DEFAULT
+from pydantic import BaseModel, ConfigDict, SecretStr, model_validator
 
 from any_mcp.errors import UpstreamError
 from any_mcp.http import read_capped
@@ -30,7 +32,12 @@ __all__ = ["OpenwebuiPlugin"]
 
 _BASE = "/agent/v1/openwebui"
 MAX_REQUEST_BYTES = 25 * 1024 * 1024
+# Raw bytes that still fit the encoded cap: base64 grows 4/3, JSON adds a little.
+MAX_RAW_BYTES = 18 * 1024 * 1024
 MAX_FILES = 200
+UPLOAD_TIMEOUT_SECONDS = 120.0
+_ATTACH_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ -]{0,99}$")
+_ARTIFACT_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
 _READ_CAP = 1024 * 1024
 _ENTRY = "index.html"
 _ACTION_KEYS = ("label", "action_id", "url", "context")
@@ -40,7 +47,7 @@ class OpenwebuiConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     base_url: str
-    token: str
+    token: SecretStr
     session: str
     agent: str
     slug: str
@@ -94,10 +101,11 @@ _DESCRIPTIONS = {
     "before: a message id to page back from.",
     "buttons": "Post a message with buttons, or with message_id set the buttons of one you "
     "posted. A click reaches you as a message carrying the action_id.",
-    "attach": "Upload a workdir file to the chat and post a link to it.",
+    "attach": "Upload a workdir file (up to 18 MiB) to the chat and post a link to it. The file "
+    "name must match [A-Za-z0-9][A-Za-z0-9._ -]{0,99}.",
     "artifact_put": "Upload a workdir directory (index.html plus nested html, js, css, assets) as "
     "a new version of an interactive artifact; returns its URL. announce posts the link in "
-    "the chat (default true). Whole bundle up to 25 MiB.",
+    "the chat (default true). Whole bundle up to 18 MiB of file content.",
     "render_pdf": "Render a workdir .html or .md file to a .pdf in the workdir (default: next to "
     'the source). Returns the path; send it with <chat-send files="...">.',
     "channel": "The URL of this session's Open WebUI channel (created on first use).",
@@ -180,6 +188,13 @@ def _tools(plugin: OpenwebuiPlugin) -> list[ToolSpec]:
     ]
 
 
+def _check_size(total: int) -> None:
+    if total > MAX_RAW_BYTES:
+        raise ToolRefusal(
+            f"too_large: {total} bytes exceed the {MAX_RAW_BYTES} byte (18 MiB) upload limit"
+        )
+
+
 def _encode(data: bytes) -> dict[str, str]:
     try:
         return {"text": data.decode("utf-8")}
@@ -201,7 +216,10 @@ class OpenwebuiPlugin(Plugin):
         return config
 
     def _headers(self) -> dict[str, str]:
-        return {"Authorization": f"Bearer {self.cfg.token}", "X-Orch-Session": self.cfg.session}
+        return {
+            "Authorization": f"Bearer {self.cfg.token.get_secret_value()}",
+            "X-Orch-Session": self.cfg.session,
+        }
 
     async def credentials(self, call: ToolCall) -> Mapping[str, str]:
         return self._headers()
@@ -224,12 +242,16 @@ class OpenwebuiPlugin(Plugin):
                 raise ToolRefusal("too_large: the request exceeds 25 MiB")
             headers["Content-Type"] = "application/json"
         http: httpx.AsyncClient = self.ctx.http
+        timeout: Any = (
+            UPLOAD_TIMEOUT_SECONDS if path in ("/attach", "/artifact") else USE_CLIENT_DEFAULT
+        )
         request = http.build_request(
             method,
             self.cfg.base_url.rstrip("/") + _BASE + path,
             params=params,
             content=content,
             headers=headers,
+            timeout=timeout,
         )
         response = await http.send(request, stream=True)
         try:
@@ -285,6 +307,12 @@ class OpenwebuiPlugin(Plugin):
         path = Path(confine(call.arguments["path"], self._root()))
         if not path.is_file():
             raise ToolRefusal("file_not_found")
+        if not _ATTACH_NAME.match(path.name):
+            raise ToolRefusal(
+                "name_invalid: the file name must match [A-Za-z0-9][A-Za-z0-9._ -]{0,99}; "
+                "rename the file first"
+            )
+        _check_size(path.stat().st_size)
         data = path.read_bytes()
         body: dict[str, Any] = {"name": path.name, **_encode(data)}
         if call.arguments.get("message"):
@@ -292,32 +320,42 @@ class OpenwebuiPlugin(Plugin):
         return await self._send("POST", "/attach", body)
 
     def _bundle(self, directory: Path) -> list[dict[str, str]]:
-        files: list[dict[str, str]] = []
+        found: list[tuple[str, Path]] = []
+        total = 0
         for root, dirs, names in os.walk(directory):
             dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+            if any((Path(root) / d).is_symlink() for d in dirs):
+                raise ToolRefusal("symlink_refused")
             for name in sorted(names):
                 full = Path(root) / name
                 if name.startswith("."):
                     continue
                 if full.is_symlink():
                     raise ToolRefusal("symlink_refused")
-                rel = full.relative_to(directory).as_posix()
-                files.append({"path": rel, **_encode(full.read_bytes())})
-                if len(files) > MAX_FILES:
+                found.append((full.relative_to(directory).as_posix(), full))
+                total += full.stat().st_size
+                if len(found) > MAX_FILES:
                     raise ToolRefusal(f"too_many_files: at most {MAX_FILES}")
-        return files
+        _check_size(total)
+        return [{"path": rel, **_encode(full.read_bytes())} for rel, full in found]
 
     async def _artifact_put(self, call: ToolCall) -> dict[str, Any]:
         args = call.arguments
         directory = Path(confine(args["dir"], self._root()))
         if not directory.is_dir():
             raise ToolRefusal("dir_not_found")
+        name = args.get("name") or directory.name
+        if not _ARTIFACT_NAME.match(name):
+            raise ToolRefusal(
+                "name_invalid: the artifact name must match [A-Za-z0-9][A-Za-z0-9._-]{0,99}; "
+                "pass name explicitly"
+            )
         entry = args.get("entry") or _ENTRY
         files = self._bundle(directory)
         if entry not in {f["path"] for f in files}:
             raise ToolRefusal(f"entry_missing: {entry} is not in the directory")
         body: dict[str, Any] = {
-            "name": args.get("name") or directory.name,
+            "name": name,
             "files": files,
             "entry": entry,
             "announce": args.get("announce", True),
