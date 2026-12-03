@@ -273,11 +273,19 @@ _CORE_MERGED = (
             },
             "project": {
                 "type": "string",
-                "description": "The project (spec_created; or instead of spec, task).",
+                "description": (
+                    "Project for spec_created, spec_updated and decision_answered, used "
+                    "instead of a spec or task key. Defaults to your home project when no "
+                    "key is given; a project outside your scope gets 403 project_scope."
+                ),
             },
             "spec": {
                 "type": "string",
-                "description": "spec_updated: spec key (fires for its edits) instead of project.",
+                "description": (
+                    "spec_updated: spec key (fires for its edits) instead of project. A "
+                    "decision_answered event carrying a spec also fires spec_updated hooks "
+                    "for that spec or its project."
+                ),
             },
             "by_user": {
                 "type": "boolean",
