@@ -24,4 +24,4 @@ orchestrator plugin), `workdir` (default: the current directory). Every request 
 | `openwebui_channel()` | `POST /channel` |
 
 File tools read and write inside the workdir only (no `..`, no symlinks). The relay caps a request
-body at 256 KiB, so an attachment or bundle must fit (text files go as text, others as base64).
+body at 25 MiB, so an attachment or bundle must fit (text files go as text, others as base64).

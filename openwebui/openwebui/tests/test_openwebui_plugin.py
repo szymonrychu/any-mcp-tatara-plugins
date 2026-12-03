@@ -175,7 +175,7 @@ async def test_artifact_put_without_entry_is_refused_before_any_request(tmp_path
 
 async def test_oversized_upload_is_refused_locally(tmp_path: Path) -> None:
     relay = Relay()
-    (tmp_path / "big.txt").write_text("x" * (300 * 1024))
+    (tmp_path / "big.txt").write_text("x" * (26 * 1024 * 1024))
     async with harness(relay, tmp_path) as h:
         res = await h.call("openwebui_attach", {"path": "big.txt"})
     assert res.is_error and "too_large" in res.text

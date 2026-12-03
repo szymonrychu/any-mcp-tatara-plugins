@@ -3,7 +3,7 @@ relay ``/agent/v1/openwebui`` (which forwards to the agents-openwebui-connector)
 
 Tools are named ``openwebui_*`` themselves and the plugin entry has an empty namespace. Files
 (``attach``, ``artifact_put``, ``render_pdf``) are read from and written to the workdir only; a
-body never enters the model's context. The relay caps a request body at 256 KiB.
+body never enters the model's context. The relay caps a request body at 25 MiB.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ from .pdf import render_pdf
 __all__ = ["OpenwebuiPlugin"]
 
 _BASE = "/agent/v1/openwebui"
-MAX_REQUEST_BYTES = 256 * 1024
+MAX_REQUEST_BYTES = 25 * 1024 * 1024
 MAX_FILES = 200
 _READ_CAP = 1024 * 1024
 _ENTRY = "index.html"
@@ -97,7 +97,7 @@ _DESCRIPTIONS = {
     "attach": "Upload a workdir file to the chat and post a link to it.",
     "artifact_put": "Upload a workdir directory (index.html plus nested html, js, css, assets) as "
     "a new version of an interactive artifact; returns its URL. announce posts the link in "
-    "the chat (default true). Whole bundle up to 256 KiB.",
+    "the chat (default true). Whole bundle up to 25 MiB.",
     "render_pdf": "Render a workdir .html or .md file to a .pdf in the workdir (default: next to "
     'the source). Returns the path; send it with <chat-send files="...">.',
     "channel": "The URL of this session's Open WebUI channel (created on first use).",
@@ -221,7 +221,7 @@ class OpenwebuiPlugin(Plugin):
         if body is not None:
             content = json.dumps(body).encode()
             if len(content) > MAX_REQUEST_BYTES:
-                raise ToolRefusal("too_large: the request exceeds 256 KiB")
+                raise ToolRefusal("too_large: the request exceeds 25 MiB")
             headers["Content-Type"] = "application/json"
         http: httpx.AsyncClient = self.ctx.http
         request = http.build_request(
