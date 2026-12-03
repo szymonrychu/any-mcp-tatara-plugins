@@ -73,7 +73,8 @@ DESCRIPTIONS: dict[str, str] = {
     "(create, list, delete; max 20, die with the session, delivered as the regular-lane "
     "message `Hook H-<id> fired ...`; superleader deliver_to names another session). Kinds: "
     "at, every, usage, session_stopped, spec_created, spec_updated, decision_answered. "
-    "Errors: 403 deliver_to_forbidden, 404 not_found, 409 too_many_hooks, 422 invalid_request.",
+    "Errors: 403 deliver_to_forbidden, 403 project_scope, 404 not_found, "
+    "409 too_many_hooks, 422 invalid_request.",
     "lock": "Claim, release, list or reassign advisory file locks of your hive; "
     "list before an <agent-send>. "
     "Errors: 403 not_leader, 409 conflict, 422 own_session.",

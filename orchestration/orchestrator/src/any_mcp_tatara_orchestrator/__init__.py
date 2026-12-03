@@ -303,9 +303,9 @@ _CORE_MERGED = (
                 "type": "string",
                 "description": (
                     "create, superleader only (403 deliver_to_forbidden otherwise): slug of "
-                    "another session in your scope (404 not_found) that receives the prompt "
-                    "as `Hook H-<n> fired (...) from <your slug>: <prompt>`. The hook dies "
-                    "with you or the recipient."
+                    "another active session in your scope (not yourself; 404 not_found) that "
+                    "receives the prompt as `Hook H-<n> fired (...) from <your slug>: <prompt>`. "
+                    "The hook dies with you or the recipient."
                 ),
             },
         },
