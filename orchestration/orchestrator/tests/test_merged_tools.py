@@ -61,6 +61,22 @@ CASES: list[tuple[str, dict[str, Any], tuple[str, str, str, Any]]] = [
             {"kind": "every", "prompt": "p", "interval_seconds": 60, "count": 2},
         ),
     ),
+    (
+        "hook",
+        {
+            "action": "create",
+            "kind": "session_stopped",
+            "prompt": "p",
+            "session": "a",
+            "deliver_to": "b",
+        },
+        (
+            "POST",
+            f"{_V}/hooks",
+            "",
+            {"kind": "session_stopped", "prompt": "p", "session": "a", "deliver_to": "b"},
+        ),
+    ),
     ("hook", {"action": "list"}, ("GET", f"{_V}/hooks", "", None)),
     ("hook", {"action": "delete", "id": "H-3"}, ("DELETE", f"{_V}/hooks/H-3", "", None)),
     ("lock", {"action": "list", "slug": "x"}, ("GET", f"{_ADM}/sessions/x/locks", "", None)),
