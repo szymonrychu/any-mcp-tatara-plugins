@@ -147,6 +147,15 @@ _ABANDON = {
 }
 _HANDOFF = ("doing", "done", "in_flight", "next", "open_requests", "results", "gotchas", "abandon")
 _SLUG = {"type": "string", "description": "Slug of another session (superleader only)."}
+_HOOK_KINDS = (
+    "at",
+    "every",
+    "usage",
+    "session_stopped",
+    "spec_created",
+    "spec_updated",
+    "decision_answered",
+)
 _CHAT_PAGE = ("before", "after", "from", "limit")
 # Merged tools of this module; their descriptions are in OrchestratorPlugin._descriptions.
 _CORE_MERGED = (
@@ -209,6 +218,113 @@ _CORE_MERGED = (
         },
         selectors=("action",),
         scopes=("slug",),
+        required=("action",),
+    ),
+    Merged(
+        "hook",
+        DESCRIPTIONS["hook"],
+        {
+            "action": {"type": "string", "enum": ["create", "list", "delete"]},
+            "id": {"type": "string", "description": "delete: hook id, H-<n> or <n>."},
+            "kind": {
+                "type": "string",
+                "enum": list(_HOOK_KINDS),
+                "description": "create: the event. at and every are time, usage a plan "
+                "window, the rest fire from another session or the taskboard.",
+            },
+            "prompt": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000,
+                "description": "create: queued when it fires.",
+            },
+            "at": {
+                "type": "string",
+                "description": "at: future ISO time, within a year; fires once.",
+            },
+            "interval_seconds": {
+                "type": "integer",
+                "minimum": 60,
+                "description": "every: period in seconds.",
+            },
+            "start_at": {
+                "type": "string",
+                "description": "every: first fire as ISO timestamp, default one interval from now.",
+            },
+            "count": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "every: fires before the hook is deleted, default endless.",
+            },
+            "metric": {
+                "type": "string",
+                "enum": ["seven_day", "five_hour"],
+                "description": "usage: the plan window.",
+            },
+            "threshold_pct": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "usage: fires once per crossing, re-armed when below.",
+            },
+            "session": {
+                "type": "string",
+                "description": "session_stopped: slug of the session; fires once when it stops.",
+            },
+            "project": {
+                "type": "string",
+                "description": (
+                    "Project for spec_created, spec_updated and decision_answered, used "
+                    "instead of a spec or task key. Defaults to your home project when no "
+                    "key is given; a project outside your scope gets 403 project_scope."
+                ),
+            },
+            "spec": {
+                "type": "string",
+                "description": (
+                    "spec_updated: spec key (fires for its edits) instead of project. A "
+                    "decision_answered event carrying a spec also fires spec_updated hooks "
+                    "for that spec or its project."
+                ),
+            },
+            "by_user": {
+                "type": "boolean",
+                "description": "spec_updated: only the user's edits (default true).",
+            },
+            "task": {
+                "type": "string",
+                "description": "decision_answered: task key instead of project.",
+            },
+            "once": {
+                "type": "boolean",
+                "description": "create: delete the hook after its first fire.",
+            },
+        },
+        {
+            "create": Route(
+                "POST",
+                "/hooks",
+                ("kind", "prompt"),
+                (
+                    "at",
+                    "interval_seconds",
+                    "start_at",
+                    "count",
+                    "metric",
+                    "threshold_pct",
+                    "session",
+                    "project",
+                    "spec",
+                    "by_user",
+                    "task",
+                    "once",
+                ),
+                body=True,
+            ),
+            "list": Route("GET", "/hooks"),
+            "delete": Route("DELETE", "/hooks/{id}", ("id",)),
+        },
+        selectors=("action",),
         required=("action",),
     ),
     Merged(

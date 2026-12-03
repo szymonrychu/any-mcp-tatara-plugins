@@ -69,6 +69,11 @@ DESCRIPTIONS: dict[str, str] = {
     "session. Errors: 403 not_leader, 422 invalid_request.",
     "leadership_withdraw": "Withdraw a pending leadership handover request. "
     "Errors: 403 not_manageable, 409 not_pending, 409 rollout_request.",
+    "hook": "Register a prompt that is queued into your own session when an event happens "
+    "(create, list, delete; max 20, hooks die with the session, delivered as the regular-lane "
+    "message `Hook H-<id> fired ...`). Kinds: at, every, usage, session_stopped, spec_created, "
+    "spec_updated, decision_answered; fields per kind are in the schema. "
+    "Errors: 404 not_found, 409 too_many_hooks, 422 invalid_request.",
     "lock": "Claim, release, list or reassign advisory file locks of your hive; "
     "list before an <agent-send>. "
     "Errors: 403 not_leader, 409 conflict, 422 own_session.",

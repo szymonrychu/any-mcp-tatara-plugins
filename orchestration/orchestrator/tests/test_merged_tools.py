@@ -51,6 +51,18 @@ CASES: list[tuple[str, dict[str, Any], tuple[str, str, str, Any]]] = [
         ("POST", f"{_V}/locks/release", "", {"paths": ["a"]}),
     ),
     ("lock", {"action": "list"}, ("GET", f"{_V}/locks", "", None)),
+    (
+        "hook",
+        {"action": "create", "kind": "every", "prompt": "p", "interval_seconds": 60, "count": 2},
+        (
+            "POST",
+            f"{_V}/hooks",
+            "",
+            {"kind": "every", "prompt": "p", "interval_seconds": 60, "count": 2},
+        ),
+    ),
+    ("hook", {"action": "list"}, ("GET", f"{_V}/hooks", "", None)),
+    ("hook", {"action": "delete", "id": "H-3"}, ("DELETE", f"{_V}/hooks/H-3", "", None)),
     ("lock", {"action": "list", "slug": "x"}, ("GET", f"{_ADM}/sessions/x/locks", "", None)),
     (
         "lock",
@@ -595,6 +607,8 @@ async def test_merged_admin_op_routes(tool: str, args: dict[str, Any], expected:
 
 _MISSING = [
     ("lock", {"action": "claim"}, "paths"),
+    ("hook", {"action": "create", "kind": "at"}, "prompt"),
+    ("hook", {"action": "delete"}, "id"),
     ("todo", {"op": "update", "key": "T-1"}, "item_id"),
     ("session_labels", {"op": "update", "labels": []}, "slug"),
     ("project", {"action": "create", "name": "P"}, "project"),
