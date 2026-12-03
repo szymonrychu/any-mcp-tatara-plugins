@@ -232,25 +232,22 @@ async def test_symlinked_subdirectory_in_a_bundle_is_refused(tmp_path: Path) -> 
     assert relay.requests == []
 
 
-@pytest.mark.parametrize(
-    "tool,args,path",
-    [
-        ("openwebui_attach", {"path": "f.txt"}, "/attach"),
-        ("openwebui_post", {"text": "x"}, "/post"),
-    ],
-)
-async def test_uploads_get_a_longer_timeout_than_chat_calls(
-    tmp_path: Path, tool: str, args: dict[str, Any], path: str
-) -> None:
+async def test_uploads_get_a_120s_timeout(tmp_path: Path) -> None:
     relay = Relay()
     (tmp_path / "f.txt").write_text("x")
+    (tmp_path / "site").mkdir()
+    (tmp_path / "site" / "index.html").write_text("x")
     async with harness(relay, tmp_path) as h:
-        await h.call(tool, args)
-    timeout = relay.requests[-1].extensions["timeout"]
-    if path == "/attach":
-        assert timeout["read"] == 120.0
-    else:
-        assert timeout["read"] != 120.0
+        await h.call("openwebui_attach", {"path": "f.txt"})
+        await h.call("openwebui_artifact_put", {"dir": "site"})
+    assert [r.extensions["timeout"]["read"] for r in relay.requests] == [120.0, 120.0]
+
+
+async def test_chat_calls_use_the_normal_timeout(tmp_path: Path) -> None:
+    relay = Relay()
+    async with harness(relay, tmp_path) as h:
+        await h.call("openwebui_post", {"text": "x"})
+    assert relay.requests[-1].extensions["timeout"]["read"] == 30.0
 
 
 @pytest.mark.parametrize("name", ["note.md", "page.html"])
