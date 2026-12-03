@@ -587,6 +587,19 @@
     "operationId": "handoff_submit_agent_v1_handoff_post"
    }
   },
+  "/agent/v1/hooks": {
+   "get": {
+    "operationId": "hook_list_agent_v1_hooks_get"
+   },
+   "post": {
+    "operationId": "hook_create_agent_v1_hooks_post"
+   }
+  },
+  "/agent/v1/hooks/{hook_id}": {
+   "delete": {
+    "operationId": "hook_delete_agent_v1_hooks__hook_id__delete"
+   }
+  },
   "/agent/v1/init-scripts": {
    "get": {
     "operationId": "init_scripts_get_agent_v1_init_scripts_get"

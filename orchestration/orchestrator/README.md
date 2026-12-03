@@ -21,6 +21,7 @@ default null). Every request carries `Authorization: Bearer <token>` and
 | `orchestrator_activity(agent?, limit?)` | `GET /agent/v1/activity` (query `agent`, a pod name, and `limit` 1..200; what the session's agents did recently, newest last) |
 | `orchestrator_handoff_submit(doing?, done?, in_flight?, next?, open_requests?, results?, gotchas?, abandon?, handled?, to?, epoch?, handover?, reason?)` | `POST /agent/v1/handoff` (the agent-submitted handoff of a hive leader or solo agent; 422 lists what is missing, 409 `in_flight` what is still running or unpushed); `handover` true: `POST /agent/v1/leadership/handover` (`reason`, `epoch`, `to`, `handled`; hive leaders only, `reason` 1..2000 characters) |
 | `orchestrator_lock(action, slug?, paths?, path?, to?)` | `claim`, `release`: `POST /agent/v1/locks/{claim,release}`; `list`: `GET /agent/v1/locks`; `reassign`: `POST /agent/v1/locks/reassign` (`to` null discards); with `slug` (superleader, another session): `GET /agent/v1/admin/sessions/{slug}/locks`, `POST .../locks/reassign` |
+| `orchestrator_hook(action, id?, kind?, prompt?, ...)` | `create`: `POST /agent/v1/hooks` (kind `at` with `at`; `every` with `interval_seconds` >= 60, `start_at`, `count`; `usage` with `metric` seven_day or five_hour and `threshold_pct`, edge-triggered; `session_stopped` with `session`; `spec_created` with `project`; `spec_updated` with `spec` or `project`, `by_user` default true; `decision_answered` with `task` or `project`; `prompt` required, `once`; max 20; hooks die with the session; fired as the regular-lane message `Hook H-<id> fired ...`); `list`: `GET /agent/v1/hooks`; `delete`: `DELETE /agent/v1/hooks/{id}` |
 | `orchestrator_scale(replicas, slug?)` | `POST /agent/v1/scale`; with `slug`: `POST /agent/v1/admin/sessions/{slug}/scale` |
 | `orchestrator_init_scripts(action?, scripts?)` | `get` (default): `GET /agent/v1/init-scripts`; `edit`: `PUT /agent/v1/init-scripts` |
 | `orchestrator_sessions_list` | `GET /agent/v1/sessions` |
@@ -244,7 +245,7 @@ any-mcp installs the plugin from its source on load (or ahead of time with
 ```yaml
 plugins:
   - name: orchestrator
-    source: github.com/szymonrychu/any-mcp-tatara-plugins//orchestration/orchestrator?ref=v0.72.0
+    source: github.com/szymonrychu/any-mcp-tatara-plugins//orchestration/orchestrator?ref=v0.73.0
     allow: [me, activity, handoff_submit, lock, init_scripts]
     config:
       base_url: http://orchestrator-agents:8081

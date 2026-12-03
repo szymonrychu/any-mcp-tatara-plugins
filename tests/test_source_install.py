@@ -31,6 +31,7 @@ assert UV, "uv is a pinned mise tool and must be on PATH"
 ALL_TOOLS = sorted(
     [
         "orchestrator_approval_ask",
+        "orchestrator_hook",
         "orchestrator_approval_list",
         "orchestrator_spec_list",
         "orchestrator_spec_get",
