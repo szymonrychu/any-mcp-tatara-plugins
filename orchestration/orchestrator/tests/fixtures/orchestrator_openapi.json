@@ -657,6 +657,23 @@
     "operationId": "item_agent_v1_mindmap__path__post"
    }
   },
+  "/agent/v1/openwebui/{path}": {
+   "delete": {
+    "operationId": "item_agent_v1_openwebui__path__delete"
+   },
+   "get": {
+    "operationId": "item_agent_v1_openwebui__path__get"
+   },
+   "patch": {
+    "operationId": "item_agent_v1_openwebui__path__patch"
+   },
+   "post": {
+    "operationId": "item_agent_v1_openwebui__path__post"
+   },
+   "put": {
+    "operationId": "item_agent_v1_openwebui__path__put"
+   }
+  },
   "/agent/v1/project/messages": {
    "get": {
     "operationId": "project_read_agent_v1_project_messages_get",
