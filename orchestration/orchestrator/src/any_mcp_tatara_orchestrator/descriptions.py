@@ -75,6 +75,11 @@ DESCRIPTIONS: dict[str, str] = {
     "at, every, usage, session_stopped, spec_created, spec_updated, decision_answered. "
     "Errors: 403 deliver_to_forbidden, 403 project_scope, 404 not_found, "
     "409 too_many_hooks, 422 invalid_request.",
+    "artifact": "Put, get or list the HTML artifacts of your project, shown in the session's "
+    "Canvas tab (the user exports PDF via print, PNG, HTML). put reads one .html file "
+    "(path, inside the workdir) as a new immutable version: put again after every change; "
+    "to restore an old version, get it and put it again. Page rules are in path. "
+    "Errors: 404 not_found, 413 too_large, 422 invalid_request.",
     "lock": "Claim, release, list or reassign advisory file locks of your hive; "
     "list before an <agent-send>. "
     "Errors: 403 not_leader, 409 conflict, 422 own_session.",
