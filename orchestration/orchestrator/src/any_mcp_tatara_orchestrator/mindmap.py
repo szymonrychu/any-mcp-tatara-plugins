@@ -25,9 +25,10 @@ from .descriptions import DESCRIPTIONS
 from .merged import Merged, Route
 from .slim import MAP_DEPTH
 
-__all__ = ["MINDMAP_MERGED", "mindmap_tools", "route"]
+__all__ = ["MINDMAP_MERGED", "NOTES_MAX", "mindmap_tools", "route"]
 
 _BASE = "/agent/v1/mindmap"
+NOTES_MAX = 65536
 _M = {"type": "string", "pattern": "^M-[1-9][0-9]{0,17}$", "description": "Map key M-n."}
 _N = {"type": "string", "pattern": "^N-[1-9][0-9]{0,17}$", "description": "Node key N-n."}
 _T = {"type": "string", "pattern": "^T-[1-9][0-9]{0,17}$", "description": "Task key T-n."}
@@ -72,7 +73,7 @@ _EDGE = {
 }
 _NODE_FIELDS: dict[str, Any] = {
     "topic": {"type": "string", "minLength": 1, "maxLength": 200},
-    "notes": {"type": "string", "maxLength": 65536, "description": "Markdown notes."},
+    "notes": {"type": "string", "maxLength": NOTES_MAX, "description": "Markdown notes."},
     "summary": {
         "type": "string",
         "minLength": 1,
@@ -80,6 +81,10 @@ _NODE_FIELDS: dict[str, Any] = {
         "description": "Change summary, kept in the node history.",
     },
     "parent": {**_N, "description": "Parent node N-n."},
+    "file_path": {
+        "type": "string",
+        "description": "Workdir file whose UTF-8 text is the notes (instead of notes).",
+    },
 }
 _READ = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True}
 _WRITE = {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False}
@@ -170,7 +175,7 @@ def mindmap_tools(base_url: str) -> list[ToolSpec]:
                     "edges": {"type": "array", "items": _EDGE, "maxItems": 20},
                     "client_key": _CLIENT_KEY,
                 },
-                ["topic", "notes", "summary"],
+                ["topic", "summary"],
             ),
             bind("POST", "/knowledge/notes", body="*"),
         ),
@@ -277,7 +282,12 @@ _SEEDS = {
 }
 _NODE_SET = ("notes", "summary", "parent", "status")
 _NODE_UPDATE = Route(
-    "PATCH", f"{_MM}/nodes/{{key}}", ("key", "version"), ("topic", *_NODE_SET), body=True
+    "PATCH",
+    f"{_MM}/nodes/{{key}}",
+    ("key", "version"),
+    ("topic", *_NODE_SET),
+    body=True,
+    hints={"growth_areas": "use orchestrator_mindmap_growth_area_update (key N-n, text)"},
 )
 _NODE_VERSION = Route("GET", f"{_MM}/nodes/{{key}}/versions/{{version}}", ("key", "version"))
 MINDMAP_MERGED: tuple[Merged, ...] = (

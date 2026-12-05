@@ -217,3 +217,63 @@ async def test_upstream_error_code_surfaces() -> None:
 def test_openapi_fixture_has_mindmap_paths() -> None:
     route = OPENAPI["paths"][f"{P}/{{path}}"]
     assert set(route) == {"get", "post", "patch", "delete"}
+
+
+_FILE_TOOLS = [
+    ("mindmap_node", {"op": "update", "key": "N-4", "version": 3, "summary": "s"}),
+    ("mindmap_node", {"op": "create", "key": "M-1", "topic": "t"}),
+    ("mindmap_note_put", {"topic": "t", "summary": "s"}),
+]
+
+
+async def _file_call(work: Path, tool: str, args: dict[str, Any]) -> tuple[Any, list[bytes]]:
+    sent: list[bytes] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(request.content)
+        return httpx.Response(200, json={"ok": True})
+
+    async with harness(handler, workdir=str(work)) as h:
+        return await h.call(f"orchestrator_{tool}", args), sent
+
+
+@pytest.mark.parametrize(("tool", "args"), _FILE_TOOLS)
+async def test_file_path_is_sent_as_notes(tmp_path: Path, tool: str, args: dict[str, Any]) -> None:
+    (tmp_path / "n.md").write_text("# notes\nbody\n", encoding="utf-8")
+    result, sent = await _file_call(tmp_path, tool, {**args, "file_path": "n.md"})
+    assert not result.is_error
+    body = json.loads(sent[0])
+    assert body["notes"] == "# notes\nbody\n"
+    assert "file_path" not in body
+
+
+@pytest.mark.parametrize(
+    ("bad", "extra"),
+    [
+        ("/etc/hostname", {}),
+        ("../out.md", {}),
+        ("link.md", {}),
+        ("big.md", {}),
+        ("missing.md", {}),
+        ("ok.md", {"notes": "n"}),
+    ],
+    ids=["absolute", "parent", "symlink", "too-big", "missing", "with-notes"],
+)
+async def test_file_path_refused(tmp_path: Path, bad: str, extra: dict[str, Any]) -> None:
+    work = tmp_path / "w"
+    work.mkdir()
+    (tmp_path / "out.md").write_text("x")
+    (work / "link.md").symlink_to(tmp_path / "out.md")
+    (work / "big.md").write_text("x" * 65537)
+    (work / "ok.md").write_text("x")
+    args = {"topic": "t", "summary": "s", "file_path": bad, **extra}
+    result, sent = await _file_call(work, "mindmap_note_put", args)
+    assert result.is_error
+    assert not sent
+
+
+async def test_file_path_not_read_for_other_ops(tmp_path: Path) -> None:
+    args = {"op": "get", "key": "N-1", "file_path": "x.md"}
+    result, sent = await _file_call(tmp_path, "mindmap_node", args)
+    assert result.is_error
+    assert not sent

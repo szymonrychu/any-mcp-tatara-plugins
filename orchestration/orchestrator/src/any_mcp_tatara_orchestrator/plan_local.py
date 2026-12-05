@@ -31,9 +31,9 @@ from .specs_local import (
     _request,
     _sha,
     _spec_key,
-    _workdir,
     _write_text,
     confine,
+    workdir,
 )
 from .tasks import DECISION_ANSWERED
 
@@ -167,7 +167,7 @@ def _encode(body: Mapping[str, Any]) -> bytes:
 async def plan_steps_push(
     http: httpx.AsyncClient, cfg: Any, args: Mapping[str, Any]
 ) -> dict[str, Any]:
-    root = _workdir(cfg)
+    root = workdir(cfg)
     key = _spec_key(args.get("spec"))
     path = confine(args.get("file"), root)
     steps = _load_steps(path)  # before any request
@@ -228,7 +228,7 @@ def _render_step(item: Mapping[str, Any], task: Mapping[str, Any]) -> list[str]:
 
 
 async def plan_export(http: httpx.AsyncClient, cfg: Any, args: Mapping[str, Any]) -> dict[str, Any]:
-    root = _workdir(cfg)
+    root = workdir(cfg)
     key = _spec_key(args.get("spec"))
     explicit = args.get("dir")
     directory = confine(explicit, root) if explicit else None  # before any request
