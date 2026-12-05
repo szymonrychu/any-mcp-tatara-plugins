@@ -353,7 +353,7 @@ _CORE_MERGED = (
             "action": {"type": "string", "enum": ["put", "get", "list"]},
             "name": {
                 "type": "string",
-                "pattern": "^[a-z0-9][a-z0-9-]{0,79}$",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
                 "description": "put, get: artifact name.",
             },
             "path": {

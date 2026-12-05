@@ -59,3 +59,18 @@ async def test_put_refuses_other_paths(tmp_path: Path, path: str) -> None:
         )
     assert result.is_error
     assert seen == []
+
+
+@pytest.mark.parametrize(("length", "accepted"), [(63, True), (64, False)])
+async def test_put_name_length_matches_the_orchestrator(
+    tmp_path: Path, length: int, accepted: bool
+) -> None:
+    (tmp_path / "board.html").write_text(HTML)
+    name = "a" * length
+    seen: list[tuple[str, str, Any]] = []
+    async with harness(tmp_path, seen) as h:
+        result = await h.call(
+            "orchestrator_artifact", {"action": "put", "name": name, "path": "board.html"}
+        )
+    assert result.is_error is (not accepted), result.text
+    assert len(seen) == (1 if accepted else 0)
