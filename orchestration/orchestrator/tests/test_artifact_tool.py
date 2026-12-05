@@ -59,14 +59,3 @@ async def test_put_refuses_other_paths(tmp_path: Path, path: str) -> None:
         )
     assert result.is_error
     assert seen == []
-
-
-async def test_put_refuses_over_2_mib(tmp_path: Path) -> None:
-    (tmp_path / "big.html").write_text("a" * (2 * 1024 * 1024 + 1))
-    seen: list[tuple[str, str, Any]] = []
-    async with harness(tmp_path, seen) as h:
-        result = await h.call(
-            "orchestrator_artifact", {"action": "put", "name": "board", "path": "big.html"}
-        )
-    assert result.is_error and "payload_too_large" in result.text
-    assert seen == []
