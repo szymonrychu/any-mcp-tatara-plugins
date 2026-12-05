@@ -184,7 +184,33 @@ def vault_list(answer: Any, args: Mapping[str, Any]) -> Any:
     return {**answer, "entries": entries, **({"omitted": omitted} if omitted else {})}
 
 
+def _notes_reply(*section_fields: str) -> Shaper:
+    """A chat_notes answer cut to the touched section (``section_fields``) and the room totals."""
+
+    def shape(answer: Any, args: Mapping[str, Any]) -> Any:
+        sections = answer.get("sections") if isinstance(answer, dict) else None
+        if not isinstance(sections, list) or not args.get("section"):
+            return answer  # a whole-room read, or an unexpected shape
+        row = next((s for s in sections if s.get("key") == args["section"]), None)
+        if row is None:
+            return answer
+        return {
+            "room_id": answer.get("room_id"),
+            "section": {k: row.get(k) for k in section_fields},
+            **{k: answer.get(k) for k in ("chars", "max_chars", "section_max_chars")},
+        }
+
+    return shape
+
+
+_NOTES_WRITTEN = _notes_reply("key", "version", "chars", "updated_at")
+_NOTES_READ = _notes_reply("key", "body", "version", "chars")
+
 SHAPERS: dict[tuple[str, str], Shaper] = {
+    ("chat_notes", "update"): _NOTES_WRITTEN,
+    ("chat_notes", "update+room_id"): _NOTES_WRITTEN,
+    ("chat_notes", "get"): _NOTES_READ,
+    ("chat_notes", "get+room_id"): _NOTES_READ,
     ("session_get", ""): session_get,
     ("proposal_get", "id"): proposal_latest,
     ("spec_comments", ""): spec_comments,
