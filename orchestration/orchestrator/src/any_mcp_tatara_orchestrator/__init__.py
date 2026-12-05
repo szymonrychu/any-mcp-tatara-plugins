@@ -22,7 +22,7 @@ from typing import Any
 import httpx
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from any_mcp.errors import UpstreamError, error_result, redact
+from any_mcp.errors import ToolInputError, UpstreamError, error_result, redact
 from any_mcp.http import execute_binding
 from any_mcp.plugin import Plugin
 from any_mcp.types import HttpBinding, RawResponse, ToolCall, ToolResult, ToolSpec
@@ -45,7 +45,7 @@ from .descriptions import DESCRIPTIONS, HIVE_TOOLS, hive_description
 from .fit import fit_task, summarize_tasks
 from .memory import MEMORY_MERGED
 from .merged import Merged, Route
-from .mindmap import MINDMAP_MERGED, mindmap_tools
+from .mindmap import MINDMAP_MERGED, NOTES_MAX, mindmap_tools
 from .mindmap import route as mindmap_route
 from .plan import PLAN_MERGED, plan_tools
 from .plan_local import local_plan_specs, plan_export, plan_questions_ask, plan_steps_push
@@ -61,7 +61,7 @@ from .secrets_local import (
 )
 from .slim import LIST_LIMIT, READ_DEFAULTS, fit_records, shaper
 from .specs import SPEC_MERGED, spec_tools
-from .specs_local import SpecLocalError, local_spec_specs, spec_pull, spec_push
+from .specs_local import SpecLocalError, _workdir, confine, local_spec_specs, spec_pull, spec_push
 from .tasks import SUMMARY_EVENTS, TASK_LIST_LIMIT, TASK_MERGED, TASK_WINDOW_DEFAULT, task_tools
 from .views import ACKS, task_view
 
@@ -130,6 +130,7 @@ _PATHS = {"type": "array", "items": {"type": "string"}, "description": "File pat
 # Calls that read or move leadership: the plugin re-checks the role after them.
 # Webhook actions whose answer may carry an issued credential (the only ones read whole).
 _ISSUING_ACTIONS = frozenset({"create", "update", "clone", "rotate"})
+_NOTES_TOOLS = frozenset({"mindmap_node", "mindmap_note_put"})
 _ROLE_CALLS = frozenset({"me", "leadership_withdraw", "handoff_submit"})
 
 _ABANDON = {
@@ -567,6 +568,19 @@ class OrchestratorPlugin(Plugin):
         fitted = fit_records(page, self.ctx.response_budget_chars)
         return raw if fitted is page else RawResponse.from_value(fitted)
 
+    def _notes_from_file(self, call: ToolCall) -> ToolCall:
+        """Replace ``file_path`` of a mindmap notes tool by the file's text as ``notes``."""
+        args = dict(call.arguments)
+        if call.spec.name not in _NOTES_TOOLS or (path := args.pop("file_path", None)) is None:
+            return call
+        if "notes" in args:
+            raise ToolInputError([("file_path", "send file_path or notes, not both")])
+        with open(confine(path, _workdir(self.cfg)), encoding="utf-8") as fh:
+            notes = fh.read(NOTES_MAX + 1)
+        if len(notes) > NOTES_MAX:
+            raise ToolInputError([("file_path", f"file longer than {NOTES_MAX} characters")])
+        return call.with_arguments({**args, "notes": notes})
+
     async def _call(self, call: ToolCall, whole: bool) -> RawResponse:  # noqa: C901, PLR0911, PLR0912, PLR0915
         merged = _MERGED.get(call.spec.name)
         key = merged.key_of(call.arguments) if merged is not None else ""
@@ -577,6 +591,7 @@ class OrchestratorPlugin(Plugin):
             and call.arguments.get("action") == "update"
             and not {"then_schedule_ids", "session_overrides"} <= call.arguments.keys()
         )
+        call = self._notes_from_file(call)
         if merged is not None:
             call = merged.resolve(call, self.cfg.base_url)
         if call.spec.name in _ROLE_CALLS:

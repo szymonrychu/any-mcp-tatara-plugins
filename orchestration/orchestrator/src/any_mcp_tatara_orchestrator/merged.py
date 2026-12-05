@@ -33,7 +33,8 @@ class Route:
     after the path and the query as a JSON object. ``rename`` maps a tool argument to the name
     the route uses for it (``spec`` to ``key``). ``fill`` gives an argument the route takes a
     default when the call omits it (a lowered page limit, a graph depth); ``omit_null`` names
-    arguments left out of the request when null (the route rejects null, the schema allows it)."""
+    arguments left out of the request when null (the route rejects null, the schema allows it);
+    ``hints`` maps an argument the route refuses to advice appended to the refusal."""
 
     method: str
     path: str
@@ -44,6 +45,7 @@ class Route:
     rename: Mapping[str, str] = field(default_factory=dict)
     fill: Mapping[str, Any] = field(default_factory=dict)
     omit_null: tuple[str, ...] = ()
+    hints: Mapping[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if not set(self.fill) <= set(self.takes):
@@ -56,6 +58,10 @@ class Route:
 
 def _set(value: Any) -> bool:
     return value is not None and value is not False
+
+
+def _hint(route: Route, arg: str) -> str:
+    return f"; {route.hints[arg]}" if arg in route.hints else ""
 
 
 def op_key(selectors: tuple[str, ...], scopes: tuple[str, ...], args: Mapping[str, Any]) -> str:
@@ -124,7 +130,7 @@ class Merged:
         missing = [m for m in missing if args.get(m[0]) is None]
         picking = set(self.selectors) | set(self.scopes)
         foreign = [
-            (a, f"not taken by {self.name} op {key!r}")
+            (a, f"not taken by {self.name} op {key!r}{_hint(route, a)}")
             for a, v in args.items()
             if a not in route.takes and a not in picking and v is not None
         ]
