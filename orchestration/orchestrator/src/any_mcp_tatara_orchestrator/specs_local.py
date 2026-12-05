@@ -41,6 +41,9 @@ __all__ = [
 _BASE = "/agent/v1"
 # The relay caps a request body at 256 KiB (agents-orchestrator api/forward.py MAX_BODY_BYTES).
 MAX_REQUEST_BYTES = 256 * 1024
+# PUT /agent/v1/artifacts reaches the orchestrator agent port directly (no relay or ingress cap);
+# the handler (agents-orchestrator api/agent.py artifact_put) refuses over 2 MiB.
+MAX_ARTIFACT_BYTES = 2 * 1024 * 1024
 _READ_CAP = 16 * 1024 * 1024
 SIDECAR = ".spec.json"
 _STALE_HINT = "spec_pull, merge, push again"
@@ -83,11 +86,11 @@ def artifact_html(cfg: Any, path: object) -> str:
     """The text of one ``.html`` file inside the workdir (``artifact`` put)."""
     if not isinstance(path, str) or not path.endswith(".html"):
         raise SpecLocalError("artifact_path_must_be_html")
-    try:
-        with open(confine(path, _workdir(cfg)), encoding="utf-8", newline="") as fh:
-            return fh.read()
-    except (OSError, UnicodeDecodeError):
-        raise SpecLocalError("file_unreadable") from None
+    root = _workdir(cfg)
+    html = _read_file(root, root, path)
+    if len(html.encode()) > MAX_ARTIFACT_BYTES:
+        raise SpecLocalError("payload_too_large: an artifact is at most 2 MiB")
+    return html
 
 
 def local_spec_specs(base_url: str) -> list[ToolSpec]:
