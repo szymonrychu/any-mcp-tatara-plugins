@@ -61,7 +61,7 @@ from .secrets_local import (
 )
 from .slim import LIST_LIMIT, READ_DEFAULTS, fit_records, shaper
 from .specs import SPEC_MERGED, spec_tools
-from .specs_local import SpecLocalError, _workdir, confine, local_spec_specs, spec_pull, spec_push
+from .specs_local import SpecLocalError, confine, local_spec_specs, spec_pull, spec_push, workdir
 from .tasks import SUMMARY_EVENTS, TASK_LIST_LIMIT, TASK_MERGED, TASK_WINDOW_DEFAULT, task_tools
 from .views import ACKS, task_view
 
@@ -571,12 +571,19 @@ class OrchestratorPlugin(Plugin):
     def _notes_from_file(self, call: ToolCall) -> ToolCall:
         """Replace ``file_path`` of a mindmap notes tool by the file's text as ``notes``."""
         args = dict(call.arguments)
-        if call.spec.name not in _NOTES_TOOLS or (path := args.pop("file_path", None)) is None:
+        takes_notes = call.spec.name in _NOTES_TOOLS and (
+            call.spec.name != "mindmap_node" or args.get("op") in ("create", "update")
+        )
+        if not takes_notes or (path := args.pop("file_path", None)) is None:
             return call
         if "notes" in args:
             raise ToolInputError([("file_path", "send file_path or notes, not both")])
-        with open(confine(path, _workdir(self.cfg)), encoding="utf-8") as fh:
-            notes = fh.read(NOTES_MAX + 1)
+        try:
+            with open(confine(path, workdir(self.cfg)), encoding="utf-8") as fh:
+                notes = fh.read(NOTES_MAX + 1)
+        except (OSError, UnicodeDecodeError) as exc:
+            reason = f"cannot read file: {type(exc).__name__}"
+            raise ToolInputError([("file_path", reason)]) from exc
         if len(notes) > NOTES_MAX:
             raise ToolInputError([("file_path", f"file longer than {NOTES_MAX} characters")])
         return call.with_arguments({**args, "notes": notes})

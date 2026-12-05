@@ -180,7 +180,7 @@ async def _request(
     return raw
 
 
-def _workdir(cfg: Any) -> str:
+def workdir(cfg: Any) -> str:
     return os.path.realpath(cfg.workdir or os.getcwd())
 
 
@@ -269,7 +269,7 @@ def _local_changes(target: str, new_body: str, recorded: str | None) -> bool:
 
 
 async def spec_pull(http: httpx.AsyncClient, cfg: Any, args: Mapping[str, Any]) -> dict[str, Any]:
-    root = _workdir(cfg)
+    root = workdir(cfg)
     key = _spec_key(args.get("spec"))
     explicit = args.get("dir")
     directory = confine(explicit, root) if explicit else None  # before any request
@@ -362,7 +362,7 @@ def _read_file(directory: str, root: str, doc: str) -> str:
 
 
 async def spec_push(http: httpx.AsyncClient, cfg: Any, args: Mapping[str, Any]) -> dict[str, Any]:
-    root = _workdir(cfg)
+    root = workdir(cfg)
     raw_files = args.get("files")
     if not isinstance(raw_files, list) or not raw_files:
         raise SpecLocalError("files_required")

@@ -247,21 +247,33 @@ async def test_file_path_is_sent_as_notes(tmp_path: Path, tool: str, args: dict[
     assert "file_path" not in body
 
 
-@pytest.mark.parametrize(("tool", "args"), _FILE_TOOLS)
-async def test_file_path_refused(tmp_path: Path, tool: str, args: dict[str, Any]) -> None:
+@pytest.mark.parametrize(
+    ("bad", "extra"),
+    [
+        ("/etc/hostname", {}),
+        ("../out.md", {}),
+        ("link.md", {}),
+        ("big.md", {}),
+        ("missing.md", {}),
+        ("ok.md", {"notes": "n"}),
+    ],
+    ids=["absolute", "parent", "symlink", "too-big", "missing", "with-notes"],
+)
+async def test_file_path_refused(tmp_path: Path, bad: str, extra: dict[str, Any]) -> None:
     work = tmp_path / "w"
     work.mkdir()
     (tmp_path / "out.md").write_text("x")
     (work / "link.md").symlink_to(tmp_path / "out.md")
     (work / "big.md").write_text("x" * 65537)
     (work / "ok.md").write_text("x")
-    for bad, extra in [
-        ("/etc/hostname", {}),
-        ("../out.md", {}),
-        ("link.md", {}),
-        ("big.md", {}),
-        ("ok.md", {"notes": "n"}),
-    ]:
-        result, sent = await _file_call(work, tool, {**args, "file_path": bad, **extra})
-        assert result.is_error, bad
-        assert not sent, bad
+    args = {"topic": "t", "summary": "s", "file_path": bad, **extra}
+    result, sent = await _file_call(work, "mindmap_note_put", args)
+    assert result.is_error
+    assert not sent
+
+
+async def test_file_path_not_read_for_other_ops(tmp_path: Path) -> None:
+    args = {"op": "get", "key": "N-1", "file_path": "x.md"}
+    result, sent = await _file_call(tmp_path, "mindmap_node", args)
+    assert result.is_error
+    assert not sent
