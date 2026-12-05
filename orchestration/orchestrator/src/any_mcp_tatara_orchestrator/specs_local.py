@@ -83,7 +83,7 @@ def artifact_html(cfg: Any, path: object) -> str:
     """The text of one ``.html`` file inside the workdir (``artifact`` put)."""
     if not isinstance(path, str) or not path.endswith(".html"):
         raise SpecLocalError("artifact_path_must_be_html")
-    root = _workdir(cfg)
+    root = workdir(cfg)
     return _read_file(root, root, path)
 
 
