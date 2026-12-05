@@ -574,8 +574,10 @@ class OrchestratorPlugin(Plugin):
         takes_notes = call.spec.name in _NOTES_TOOLS and (
             call.spec.name != "mindmap_node" or args.get("op") in ("create", "update")
         )
-        if not takes_notes or (path := args.pop("file_path", None)) is None:
+        if not takes_notes:
             return call
+        if (path := args.pop("file_path", None)) is None:
+            return call.with_arguments(args)
         if "notes" in args:
             raise ToolInputError([("file_path", "send file_path or notes, not both")])
         try:
