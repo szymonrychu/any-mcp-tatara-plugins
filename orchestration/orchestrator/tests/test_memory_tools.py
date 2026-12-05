@@ -85,3 +85,48 @@ async def test_no_chat_skills_tools() -> None:
     async with harness(lambda request: httpx.Response(200, json={})) as h:
         with pytest.raises(ProtocolError, match="unknown tool"):
             await h.call("orchestrator_chat_skills_list", {})
+
+
+def _room_notes() -> dict[str, Any]:
+    keys = ("preferences", "requests")
+    return {
+        "room_id": "r1",
+        "body": "RENDERED",
+        "rule": "RULE",
+        "chars": 7,
+        "max_chars": 100,
+        "section_max_chars": 50,
+        "sections": [
+            {"key": k, "title": k, "body": f"body-{k}", "version": 3, "chars": 6,
+             "inject": True, "updated_at": "2026-12-05T00:00:00Z"}
+            for k in keys
+        ],
+    }  # fmt: skip
+
+
+_TOTALS = {"room_id": "r1", "chars": 7, "max_chars": 100, "section_max_chars": 50}
+_READ = {"key": "requests", "body": "body-requests", "version": 3, "chars": 6}
+_WRITTEN = {"key": "requests", "version": 3, "chars": 6, "updated_at": "2026-12-05T00:00:00Z"}
+
+
+@pytest.mark.parametrize(
+    ("args", "section"),
+    [
+        (UPDATE, _WRITTEN),
+        ({**UPDATE, "room_id": "r1"}, _WRITTEN),
+        ({"section": "requests"}, _READ),
+        ({"section": "requests", "room_id": "r1"}, _READ),
+    ],
+)
+async def test_chat_notes_replies_with_the_touched_section_only(
+    args: dict[str, Any], section: dict[str, Any]
+) -> None:
+    async with harness(lambda request: httpx.Response(200, json=_room_notes())) as h:
+        result = await h.call("orchestrator_chat_notes", args)
+    assert result.structured == {**_TOTALS, "section": section}
+
+
+async def test_chat_notes_whole_room_get_is_unchanged() -> None:
+    async with harness(lambda request: httpx.Response(200, json=_room_notes())) as h:
+        result = await h.call("orchestrator_chat_notes", {})
+    assert result.structured == _room_notes()
