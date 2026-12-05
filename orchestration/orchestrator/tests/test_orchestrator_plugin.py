@@ -40,6 +40,7 @@ ALL_TOOLS = {
     "orchestrator_handoff_submit",
     "orchestrator_lock",
     "orchestrator_hook",
+    "orchestrator_artifact",
     "orchestrator_scale",
     "orchestrator_init_scripts",
     "orchestrator_sessions_list",

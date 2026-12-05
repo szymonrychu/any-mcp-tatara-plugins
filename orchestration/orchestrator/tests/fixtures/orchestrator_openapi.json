@@ -524,6 +524,22 @@
     "operationId": "approvals_agent_v1_approvals_get"
    }
   },
+  "/agent/v1/artifacts": {
+   "get": {
+    "operationId": "artifact_list_agent_v1_artifacts_get"
+   }
+  },
+  "/agent/v1/artifacts/{name}": {
+   "get": {
+    "operationId": "artifact_get_agent_v1_artifacts__name__get",
+    "query": [
+     "version"
+    ]
+   },
+   "put": {
+    "operationId": "artifact_put_agent_v1_artifacts__name__put"
+   }
+  },
   "/agent/v1/chat/attachments": {
    "post": {
     "operationId": "attachment_fetch_agent_v1_chat_attachments_post"
@@ -655,23 +671,6 @@
    },
    "post": {
     "operationId": "item_agent_v1_mindmap__path__post"
-   }
-  },
-  "/agent/v1/openwebui/{path}": {
-   "delete": {
-    "operationId": "item_agent_v1_openwebui__path__delete"
-   },
-   "get": {
-    "operationId": "item_agent_v1_openwebui__path__get"
-   },
-   "patch": {
-    "operationId": "item_agent_v1_openwebui__path__patch"
-   },
-   "post": {
-    "operationId": "item_agent_v1_openwebui__path__post"
-   },
-   "put": {
-    "operationId": "item_agent_v1_openwebui__path__put"
    }
   },
   "/agent/v1/project/messages": {

@@ -79,6 +79,12 @@ CASES: list[tuple[str, dict[str, Any], tuple[str, str, str, Any]]] = [
     ),
     ("hook", {"action": "list"}, ("GET", f"{_V}/hooks", "", None)),
     ("hook", {"action": "delete", "id": "H-3"}, ("DELETE", f"{_V}/hooks/H-3", "", None)),
+    ("artifact", {"action": "list"}, ("GET", f"{_V}/artifacts", "", None)),
+    (
+        "artifact",
+        {"action": "get", "name": "board", "version": 2},
+        ("GET", f"{_V}/artifacts/board", "version=2", None),
+    ),
     ("lock", {"action": "list", "slug": "x"}, ("GET", f"{_ADM}/sessions/x/locks", "", None)),
     (
         "lock",

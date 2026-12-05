@@ -29,7 +29,14 @@ from any_mcp.types import HttpBinding, RawResponse, ToolSpec
 from .descriptions import DESCRIPTIONS
 from .specs import SPEC_PARAM, _hints, _schema
 
-__all__ = ["SpecLocalError", "confine", "local_spec_specs", "spec_pull", "spec_push"]
+__all__ = [
+    "SpecLocalError",
+    "artifact_html",
+    "confine",
+    "local_spec_specs",
+    "spec_pull",
+    "spec_push",
+]
 
 _BASE = "/agent/v1"
 # The relay caps a request body at 256 KiB (agents-orchestrator api/forward.py MAX_BODY_BYTES).
@@ -70,6 +77,17 @@ def confine(path: str, root: str) -> str:
         if os.path.islink(current):
             raise SpecLocalError("symlink_refused")
     return target
+
+
+def artifact_html(cfg: Any, path: object) -> str:
+    """The text of one ``.html`` file inside the workdir (``artifact`` put)."""
+    if not isinstance(path, str) or not path.endswith(".html"):
+        raise SpecLocalError("artifact_path_must_be_html")
+    try:
+        with open(confine(path, _workdir(cfg)), encoding="utf-8", newline="") as fh:
+            return fh.read()
+    except (OSError, UnicodeDecodeError):
+        raise SpecLocalError("file_unreadable") from None
 
 
 def local_spec_specs(base_url: str) -> list[ToolSpec]:

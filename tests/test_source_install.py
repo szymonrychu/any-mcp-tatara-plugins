@@ -32,6 +32,7 @@ ALL_TOOLS = sorted(
     [
         "orchestrator_approval_ask",
         "orchestrator_hook",
+        "orchestrator_artifact",
         "orchestrator_approval_list",
         "orchestrator_spec_list",
         "orchestrator_spec_get",

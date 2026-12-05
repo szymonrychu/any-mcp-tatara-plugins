@@ -61,7 +61,15 @@ from .secrets_local import (
 )
 from .slim import LIST_LIMIT, READ_DEFAULTS, fit_records, shaper
 from .specs import SPEC_MERGED, spec_tools
-from .specs_local import SpecLocalError, confine, local_spec_specs, spec_pull, spec_push, workdir
+from .specs_local import (
+    SpecLocalError,
+    artifact_html,
+    confine,
+    local_spec_specs,
+    spec_pull,
+    spec_push,
+    workdir,
+)
 from .tasks import SUMMARY_EVENTS, TASK_LIST_LIMIT, TASK_MERGED, TASK_WINDOW_DEFAULT, task_tools
 from .views import ACKS, task_view
 
@@ -339,6 +347,38 @@ _CORE_MERGED = (
         required=("action",),
     ),
     Merged(
+        "artifact",
+        DESCRIPTIONS["artifact"],
+        {
+            "action": {"type": "string", "enum": ["put", "get", "list"]},
+            "name": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,79}$",
+                "description": "put, get: artifact name.",
+            },
+            "path": {
+                "type": "string",
+                "description": "put: one .html file inside the workdir, one self-contained page: "
+                "inline CSS and JS; scripts only from cdnjs.cloudflare.com, cdn.jsdelivr.net, "
+                "unpkg.com, cdn.tailwindcss.com, code.jquery.com; fonts from Google Fonts; no "
+                "fetch or XHR (connect-src none), inline the data; wrap localStorage in "
+                "try/catch; add @media print rules.",
+            },
+            "version": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "get: version; default the newest.",
+            },
+        },
+        {
+            "put": Route("PUT", "/artifacts/{name}", ("name", "html"), body=True),
+            "get": Route("GET", "/artifacts/{name}", ("name",), ("version",), query=("version",)),
+            "list": Route("GET", "/artifacts"),
+        },
+        selectors=("action",),
+        required=("action",),
+    ),
+    Merged(
         "scale",
         DESCRIPTIONS["scale"],
         {"replicas": {"type": "integer"}, "slug": _SLUG},
@@ -601,6 +641,10 @@ class OrchestratorPlugin(Plugin):
             and not {"then_schedule_ids", "session_overrides"} <= call.arguments.keys()
         )
         call = self._notes_from_file(call)
+        if call.spec.name == "artifact" and call.arguments.get("action") == "put":
+            html = artifact_html(self.cfg, call.arguments.get("path"))
+            args = {k: v for k, v in call.arguments.items() if k != "path"}
+            call = call.with_arguments({**args, "html": html})
         if merged is not None:
             call = merged.resolve(call, self.cfg.base_url)
         if call.spec.name in _ROLE_CALLS:
