@@ -24,7 +24,8 @@ DESCRIPTIONS: dict[str, str] = {
     "approval_ask": "Ask the user a yes/no permission to act on a task (merge, deploy, delete); "
     "not blocking, the verdict arrives as a chat message. "
     "Sessions with questions: chat (preset or room) ask in chat first, "
-    "then record the verdict with answered (verdict go or no_go, answer_ref = the user's chat message id). "
+    "then record the verdict with answered (verdict go or no_go, "
+    "answer_ref = the user's chat message id). "
     "Errors: 404 not_found, 409 ask_in_chat, 422 invalid_request.",
     "approval_list": "List your own approvals with status and verdict. Errors: 403 forbidden.",
     "backups": "Superleader: list backups, or the versions of one (name), or the files of a "
