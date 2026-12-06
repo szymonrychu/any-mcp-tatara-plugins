@@ -307,7 +307,7 @@ _SCHED_FIELDS = {
     "then_schedule_ids": {
         **_CHAIN,
         "description": _CHAIN["description"]
-        + " On action update, omitting it keeps the current links (resent by the plugin).",
+        + " On action update or patch, omitting it keeps the current links.",
     },
 }
 _ROOM_ID = _str("Chat room id.")
