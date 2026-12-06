@@ -262,3 +262,16 @@ def _harness_with(hive: bool) -> PluginHarness:
 )
 def test_descriptions_name_soft_limit(tool: str, token: str) -> None:
     assert token in DESCRIPTIONS[tool]
+
+
+@pytest.mark.parametrize(
+    ("tool", "token"),
+    [
+        ("approval_ask", "Sessions with questions: chat (preset or room)"),
+        ("decision_ask", "sessions with questions: chat (preset or room)"),
+        ("decision_ask", "relay only open ones"),
+        ("task_get", "relay only open ones"),
+    ],
+)
+def test_descriptions_name_questions_chat(tool: str, token: str) -> None:
+    assert token in DESCRIPTIONS[tool]

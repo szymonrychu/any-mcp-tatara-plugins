@@ -23,8 +23,9 @@ DESCRIPTIONS: dict[str, str] = {
     "Errors: 403 forbidden.",
     "approval_ask": "Ask the user a yes/no permission to act on a task (merge, deploy, delete); "
     "not blocking, the verdict arrives as a chat message. "
-    "Sessions whose preset has questions: ask in chat first, then record the verdict with "
-    "answered (verdict go or no_go, answer_ref = the user's chat message id). "
+    "Sessions with questions: chat (preset or room) ask in chat first, "
+    "then record the verdict with answered (verdict go or no_go, "
+    "answer_ref = the user's chat message id). "
     "Errors: 404 not_found, 409 ask_in_chat, 422 invalid_request.",
     "approval_list": "List your own approvals with status and verdict. Errors: 403 forbidden.",
     "backups": "Superleader: list backups, or the versions of one (name), or the files of a "
@@ -50,8 +51,9 @@ DESCRIPTIONS: dict[str, str] = {
     "chat_rooms": "List the chat rooms you may post to (scope own), or the rooms of your "
     "projects with settings (scope projects); leader only. Errors: 403 forbidden.",
     "decision_ask": "Ask the user a decision on a task with 2 to 8 options, one recommended; "
-    "sessions whose preset has questions: ask in chat first, then record the decision "
+    "sessions with questions: chat (preset or room) ask in chat first, then record the decision "
     "with answered (answer, answer_ref = the user's chat message id). "
+    "Before relaying a question, read open_decisions; relay only open ones. "
     "Errors: 404 not_found, 409 ask_in_chat, 422 invalid_request.",
     "decision_withdraw": "Withdraw an open decision you asked (a superleader: any) with a "
     "reason and an outcome. Errors: 409 conflict, 422 invalid_request.",
@@ -227,7 +229,8 @@ DESCRIPTIONS: dict[str, str] = {
     "task_create": "Create a task on the task board. spec is required for kind=task (else 422 "
     "spec_required); kind=idea needs none. Errors: 422 spec_required, 422 invalid_request.",
     "task_get": "Read one task or plan step by view (summary, open_decisions, todo, events, "
-    "comments). Errors: 404 not_found.",
+    "comments). Before relaying a question, read open_decisions; relay only open ones. "
+    "Errors: 404 not_found.",
     "task_list": "List task summaries, blocked first, paged by cursor. "
     "Errors: 422 invalid_request.",
     "task_update": "Edit a task or plan step (status, labels, spec, model, refs). "
