@@ -151,6 +151,21 @@ async def test_session_create_takes_a_project() -> None:
     assert seen == [{"preset_id": "web", "project": "spellslinger"}]
 
 
+async def test_session_create_forwards_spec_key_only_when_given() -> None:
+    seen: list[Any] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        return httpx.Response(201, json={"slug": "s"})
+
+    async with harness(handler) as h:
+        res = await h.call("session_create", {"preset_id": "web", "spec_key": "S-251"})
+        assert not res.is_error, res.text
+        res = await h.call("session_create", {"preset_id": "web"})
+        assert not res.is_error, res.text
+    assert seen == [{"preset_id": "web", "spec_key": "S-251"}, {"preset_id": "web"}]
+
+
 async def test_preset_rows_take_a_project_to_move_a_preset() -> None:
     rows = rows_by_name()
     for name, method in (("preset_patch", "PATCH"),):

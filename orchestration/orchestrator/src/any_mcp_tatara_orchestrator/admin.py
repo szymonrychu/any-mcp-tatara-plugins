@@ -468,6 +468,12 @@ _ROWS: tuple[AdminRow, ...] = (
                     "description": "Project slug of an existing, active project (see "
                     "project); omitted: the preset's project.",
                 },
+                "spec_key": {
+                    "type": ["string", "null"],
+                    "pattern": "^S-[1-9][0-9]*$",
+                    "description": "Spec key (S-<n>) to attach to the new session. Omitted: "
+                    "no spec attached.",
+                },
             }
         ),
         "*",

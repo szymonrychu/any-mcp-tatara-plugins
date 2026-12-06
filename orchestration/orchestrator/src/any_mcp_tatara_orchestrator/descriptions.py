@@ -168,13 +168,14 @@ DESCRIPTIONS: dict[str, str] = {
     "409 unhandled_messages, 422 own_session, 422 invalid_request.",
     "session_commands": "Superleader: recent commands of any session, or one command "
     "(command_id). Errors: 404 not_found.",
-    "session_create": "Create a session from a preset, a spec, or a preset plus overrides "
-    "(model, effort, replicas, max_replicas, prompts, usage_quota, resources; needs preset_id; "
-    "agents only tighten usage_quota, resources, max_replicas); a start at or above the weekly "
-    "soft limit (spec usage_quota.seven_day_soft_pct) is refused. "
+    "session_create": "Create a session from a preset, a spec or preset plus overrides "
+    "(needs preset_id; agents only tighten usage_quota, resources, max_replicas); a start at "
+    "the weekly soft limit is refused. spec_key attaches a spec (owner notice, Progress tab) "
+    "and generates its prompt from the editable template: do not hand-write it. "
     "Errors: 403 privileged_target, 403 override_not_tighter, 404 not_found, "
     "409 usage_soft_quota, 409 usage_quota, 422 invalid_request, 422 overrides_need_preset, "
-    "422 override_field_not_allowed, 422 overrides_replicas_above_max.",
+    "422 override_field_not_allowed, 422 overrides_replicas_above_max, 422 unknown_spec, "
+    "422 spec_project_mismatch, 503 taskboard_unavailable.",
     "session_discard": "Discard a session by slug; force true abandons failing pre-discard "
     "hooks. Errors: 403 not_manageable, 422 own_session.",
     "session_usage": "Token usage of a live session by slug: per agent, per turn and total. "
