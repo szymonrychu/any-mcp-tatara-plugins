@@ -287,6 +287,9 @@
    "get": {
     "operationId": "admin_schedule_get_schedules_schedule_id"
    },
+   "patch": {
+    "operationId": "admin_schedule_patch_schedules_schedule_id"
+   },
    "put": {
     "operationId": "admin_schedule_put_schedules_schedule_id"
    }

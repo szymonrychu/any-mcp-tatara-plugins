@@ -133,6 +133,12 @@ SHAPES: list[tuple[str, dict[str, Any], Any, Any]] = [
         [{"id": "r", "status": "ok", "chain_depth": 0, "previous_name": "p"}],
         lambda a: a == [{"id": "r", "status": "ok"}],
     ),
+    (
+        "schedule",
+        {"action": "runs", "schedule_id": "7"},
+        [{"id": "r", "status": "held", "not_before": "2026-12-07T10:00:00Z", "x": 1}],
+        lambda a: a == [{"id": "r", "status": "held", "not_before": "2026-12-07T10:00:00Z"}],
+    ),
 ]
 
 
@@ -267,6 +273,8 @@ def test_descriptions_name_soft_limit(tool: str, token: str) -> None:
 @pytest.mark.parametrize(
     ("tool", "token"),
     [
+        ("handoff_submit", "handover true takes only reason, epoch, to, handled"),
+        ("schedule", "403 not_manageable: do not retry, ask the owner once"),
         ("approval_ask", "Sessions with questions: chat (preset or room)"),
         ("decision_ask", "sessions with questions: chat (preset or room)"),
         ("decision_ask", "relay only open ones"),

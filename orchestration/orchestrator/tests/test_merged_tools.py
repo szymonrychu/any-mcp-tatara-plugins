@@ -442,6 +442,16 @@ ADMIN_CASES: list[tuple[str, dict[str, Any], tuple[str, str, str, Any]]] = [
     ),
     (
         "schedule",
+        {"action": "patch", "schedule_id": "7", "enabled": False, "timezone": None},
+        (
+            "PATCH",
+            f"{_ADM}/schedules/schedules/7",
+            "",
+            {"enabled": False, "timezone": None},
+        ),
+    ),
+    (
+        "schedule",
         {"action": "delete", "schedule_id": "7"},
         ("DELETE", f"{_ADM}/schedules/schedules/7", "", None),
     ),

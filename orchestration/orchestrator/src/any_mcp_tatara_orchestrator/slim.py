@@ -70,6 +70,7 @@ _SCHEDULE_RUN = (
     "started_at",
     "finished_at",
     "chain_status",
+    "not_before",
 )
 _ROOM = (
     "room_id",
