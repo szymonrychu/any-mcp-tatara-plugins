@@ -22,10 +22,10 @@ DESCRIPTIONS: dict[str, str] = {
     "activity": "What the other agents of your hive did recently, newest last. "
     "Errors: 403 forbidden.",
     "approval_ask": "Never for operational steps (push, tag, release, merge, deploy, apply, "
-    "rollback, rerun): take your option, note with task_comment. "
-    "Only for irreversible actions outside approved scope. "
-    "Sessions with questions: chat (preset or room) ask in chat, then record the user's "
-    "verdict with answered (answer_ref = user's chat message id). "
+    "rollback, rerun, retry, requeue): take your option, note with task_comment. "
+    "Only for irreversible out-of-scope actions. "
+    "Sessions with questions: chat (preset or room) ask in chat, then record the verdict "
+    "with answered (answer_ref = user's chat message id). "
     "Errors: 404 not_found, 409 ask_in_chat, 422 invalid_request.",
     "approval_list": "List your own approvals with status and verdict. Errors: 403 forbidden.",
     "backups": "Superleader: list backups, or the versions of one (name), or the files of a "
