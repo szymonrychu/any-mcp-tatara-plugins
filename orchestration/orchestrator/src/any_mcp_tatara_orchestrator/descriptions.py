@@ -50,11 +50,11 @@ DESCRIPTIONS: dict[str, str] = {
     "413 notes_too_large.",
     "chat_rooms": "List the chat rooms you may post to (scope own), or the rooms of your "
     "projects with settings (scope projects); leader only. Errors: 403 forbidden.",
-    "decision_ask": "For spec design choices (2 to 8 options); never for "
+    "decision_ask": "For spec design choices (2-8 options); never for "
     "operational steps (push, tag, release, merge, deploy, apply, rollback, rerun, retry, "
-    "requeue): take your recommended option, note it with task_comment. "
-    "sessions with questions: chat (preset or room) ask in chat, then record with answered; "
-    "relay only open ones (open_decisions). "
+    "requeue): take recommended option, note with task_comment; "
+    "sessions with questions: chat (preset or room) ask in chat, then record with answered "
+    "(answer_ref = chat msg id); relay only open ones. "
     "Errors: 404 not_found, 409 ask_in_chat, 422 invalid_request.",
     "decision_withdraw": "Withdraw an open decision you asked (a superleader: any) with a "
     "reason and an outcome. Errors: 409 conflict, 422 invalid_request.",
