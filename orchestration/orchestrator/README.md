@@ -246,7 +246,7 @@ any-mcp installs the plugin from its source on load (or ahead of time with
 ```yaml
 plugins:
   - name: orchestrator
-    source: github.com/szymonrychu/any-mcp-tatara-plugins//orchestration/orchestrator?ref=v0.75.2
+    source: github.com/szymonrychu/any-mcp-tatara-plugins//orchestration/orchestrator?ref=v0.76.1
     allow: [me, activity, handoff_submit, lock, init_scripts]
     config:
       base_url: http://orchestrator-agents:8081
