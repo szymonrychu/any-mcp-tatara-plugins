@@ -291,6 +291,17 @@ _SID = "6f1c1c0e-0000-4000-8000-000000000001"
 _EVERY_HOOK = {"type": "github", "preset_id": "p"}
 _SCHED = {"name": "n", "cron": "* * * * *", "preset_id": "p", "prompt": "x"}
 ADMIN_CASES: list[tuple[str, dict[str, Any], tuple[str, str, str, Any]]] = [
+    (
+        "command_grant",
+        {"session": "s", "approval_id": 12, "ttl_seconds": 600},
+        ("POST", f"{_ADM}/sessions/s/command-grants", "", {"approval_id": 12, "ttl_seconds": 600}),
+    ),
+    (
+        "command_grant",
+        {"session": "s", "approval_id": 12},
+        ("POST", f"{_ADM}/sessions/s/command-grants", "", {"approval_id": 12}),
+    ),
+    ("command_grant", {"session": "s"}, ("GET", f"{_ADM}/sessions/s/command-grants", "", None)),
     ("volumes", {}, ("GET", f"{_V}/volumes", "", None)),
     ("volumes", {"scope": "all"}, ("GET", f"{_ADM}/volumes", "", None)),
     ("volumes", {"scope": "all", "volume_id": "v-1"}, ("GET", f"{_ADM}/volumes/v-1", "", None)),
@@ -724,3 +735,13 @@ async def test_webhook_create_does_not_forward_a_null_chain() -> None:
 async def test_growth_areas_refusal_names_the_right_tool() -> None:
     args = {"op": "update", "key": "N-1", "version": 1, "growth_areas": ["g"]}
     await _refused("mindmap_node", args, "orchestrator_mindmap_growth_area_update")
+
+
+async def test_command_grant_and_approval_ask_texts() -> None:
+    async with harness(lambda r: httpx.Response(200, json={})) as h:
+        tools = {t["name"]: t["description"] for t in await h.list_tools()}
+    grant = tools["orchestrator_command_grant"]
+    assert grant.startswith("Superleader only.")
+    assert "ttl_seconds default 3600, max 86400" in grant
+    assert "approval_not_go" in grant
+    assert "command_grant" in tools["orchestrator_approval_ask"]

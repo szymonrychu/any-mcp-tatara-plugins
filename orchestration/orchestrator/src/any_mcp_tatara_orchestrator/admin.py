@@ -681,6 +681,27 @@ _ENV_NAME = {"type": "string", "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"}
 
 ADMIN_MERGED: tuple[Merged, ...] = (
     Merged(
+        "command_grant",
+        DESCRIPTIONS["command_grant"],
+        {
+            "session": _SLUG,
+            "approval_id": {"type": "integer", "description": "Go approval to turn into a grant."},
+            "ttl_seconds": {"type": "integer", "minimum": 1, "maximum": 86400},
+        },
+        {
+            "": Route("GET", f"{_A}/sessions/{{session}}/command-grants", ("session",)),
+            "approval_id": Route(
+                "POST",
+                f"{_A}/sessions/{{session}}/command-grants",
+                ("session", "approval_id"),
+                ("ttl_seconds",),
+                body=True,
+            ),
+        },
+        scopes=("approval_id",),
+        required=("session",),
+    ),
+    Merged(
         "volumes",
         DESCRIPTIONS["volumes"],
         {

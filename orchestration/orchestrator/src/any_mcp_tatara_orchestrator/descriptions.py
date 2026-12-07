@@ -26,6 +26,8 @@ DESCRIPTIONS: dict[str, str] = {
     "Only for irreversible out-of-scope actions. "
     "Sessions with questions: chat (preset or room) ask in chat, then record the verdict "
     "with answered (answer_ref = user's chat message id). "
+    "For a command the permission classifier refused, put the exact single command line in "
+    "subject so a superleader can grant it with command_grant. "
     "Errors: 404 not_found, 409 ask_in_chat, 422 invalid_request.",
     "approval_list": "List your own approvals with status and verdict. Errors: 403 forbidden.",
     "backups": "Superleader: list backups, or the versions of one (name), or the files of a "
@@ -242,6 +244,12 @@ DESCRIPTIONS: dict[str, str] = {
     "Errors: 412 stale_version, 413 payload_too_large, 404 not_found.",
     "todo": "Replace (op set) or change one item of (op update) the todo list of a task. "
     "Errors: 404 not_found, 412 stale_version.",
+    "command_grant": "Superleader only. Turn an owner-answered Go approval (approval_ask, exact "
+    "single command line in subject) of session <session> into an expiring allow rule "
+    "Bash(<command>) pushed live to that session's pods; ttl_seconds default 3600, max 86400. "
+    "Without approval_id: list the session's live grants. "
+    "Errors: 403 forbidden, 404 approval_not_found, 409 grant_exists, "
+    "422 approval_not_go, 422 approval_not_answered, 422 command_invalid, 422 ttl_too_long.",
     "usage": "Read the account's Claude usage: current, history or sessions (superleader); "
     "sessions carries each session's usage_state (ok, soft, hard). "
     "Errors: 403 forbidden.",

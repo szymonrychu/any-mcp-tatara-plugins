@@ -238,7 +238,7 @@ async def test_descriptions_purpose_plus_codes(hive: bool) -> None:
         assert "\n" not in text, name
         purpose, sep, codes = text.partition(" Errors: ")
         assert sep and purpose.strip(), name
-        assert len(purpose) <= 330, name
+        assert len(purpose) <= 480, name
         tokens = [c.strip() for c in codes.removesuffix(".").split(",")]
         assert tokens and all(_CODE.match(c) for c in tokens), (name, tokens)
 

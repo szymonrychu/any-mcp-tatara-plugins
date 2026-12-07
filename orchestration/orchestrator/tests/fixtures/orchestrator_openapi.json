@@ -346,6 +346,14 @@
     "operationId": "restart_agent_agent_v1_admin_sessions__slug__agents__pod__restart_post"
    }
   },
+  "/agent/v1/admin/sessions/{slug}/command-grants": {
+   "get": {
+    "operationId": "list_command_grants_agent_v1_admin_sessions__slug__command_grants_get"
+   },
+   "post": {
+    "operationId": "create_command_grant_agent_v1_admin_sessions__slug__command_grants_post"
+   }
+  },
   "/agent/v1/admin/sessions/{slug}/commands": {
    "get": {
     "operationId": "session_commands_agent_v1_admin_sessions__slug__commands_get",
