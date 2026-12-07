@@ -224,6 +224,8 @@ async def test_every_route_in_fixture() -> None:
     assert not missing, sorted(missing)
 
 
+# S-230: approval_ask also carries the classifier-refused command (command_grant) instruction.
+_PURPOSE_CAP = {"approval_ask": 435}
 _CODE = re.compile(r"^(\d{3} )?[a-z_]+$")
 
 
@@ -238,7 +240,7 @@ async def test_descriptions_purpose_plus_codes(hive: bool) -> None:
         assert "\n" not in text, name
         purpose, sep, codes = text.partition(" Errors: ")
         assert sep and purpose.strip(), name
-        assert len(purpose) <= 330, name
+        assert len(purpose) <= _PURPOSE_CAP.get(name, 330), name
         tokens = [c.strip() for c in codes.removesuffix(".").split(",")]
         assert tokens and all(_CODE.match(c) for c in tokens), (name, tokens)
 
