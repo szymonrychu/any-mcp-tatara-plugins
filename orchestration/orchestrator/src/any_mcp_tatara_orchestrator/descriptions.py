@@ -59,7 +59,9 @@ DESCRIPTIONS: dict[str, str] = {
     "decision_withdraw": "Withdraw an open decision you asked (a superleader: any) with a "
     "reason and an outcome. Errors: 409 conflict, 422 invalid_request.",
     "handoff_submit": "Submit your handoff when your work is safe to hand over, or with "
-    "handover true hand hive leadership over (do not brief the successor with <agent-send>). "
+    "handover true hand hive leadership over (do not brief the successor with <agent-send>); "
+    "handover true takes only reason, epoch, to, handled: "
+    "send the handoff content in a prior call. "
     "Errors: 409 in_flight, 409 not_hive, "
     "409 not_leader, 422 invalid_request, 422 expired.",
     "handoffs": "List the handoffs of your projects' sessions, or read one in full (id). "
@@ -156,9 +158,10 @@ DESCRIPTIONS: dict[str, str] = {
     "(seven_day_soft_pct) is refused. Errors: usage_quota, usage_soft_quota, static_session, "
     "leader_would_leave, session_deleting, out_of_range, own_session, not_manageable.",
     "schedule": "Superleader: manage cron schedules that start a session from a preset "
-    "(optional session_overrides: the shared overrides object), and read their runs. "
-    "Overrides apply to new sessions only; agent writes may only tighten usage_quota, "
-    "resources and max_replicas. "
+    "and read their runs. "
+    "Action patch changes only the fields given. Overrides apply to new sessions only; "
+    "agent writes may only tighten usage_quota, resources and max_replicas. "
+    "403 not_manageable: do not retry, ask the owner once. "
     "Errors: 403 not_manageable, 403 privileged_target, 403 override_not_tighter, "
     "404 not_found, 409 conflict, 422 invalid_request, 422 override_field_not_allowed, "
     "422 overrides_replicas_above_max.",

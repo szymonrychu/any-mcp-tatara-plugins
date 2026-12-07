@@ -307,7 +307,7 @@ _SCHED_FIELDS = {
     "then_schedule_ids": {
         **_CHAIN,
         "description": _CHAIN["description"]
-        + " On action update, omitting it keeps the current links (resent by the plugin).",
+        + " On action update or patch, omitting it keeps the current links.",
     },
 }
 _ROOM_ID = _str("Chat room id.")
@@ -961,6 +961,7 @@ ADMIN_MERGED: tuple[Merged, ...] = (
                     "get",
                     "create",
                     "update",
+                    "patch",
                     "delete",
                     "run",
                     "runs",
@@ -987,6 +988,13 @@ ADMIN_MERGED: tuple[Merged, ...] = (
                 f"{_SC}/schedules/{{schedule_id}}",
                 ("schedule_id", *_SCHED_REQ),
                 _SCHED_SET,
+                body=True,
+            ),
+            "patch": Route(
+                "PATCH",
+                f"{_SC}/schedules/{{schedule_id}}",
+                ("schedule_id",),
+                (*_SCHED_REQ, *_SCHED_SET),
                 body=True,
             ),
             "delete": Route("DELETE", f"{_SC}/schedules/{{schedule_id}}", ("schedule_id",)),
