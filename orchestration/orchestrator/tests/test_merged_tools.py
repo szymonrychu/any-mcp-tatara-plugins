@@ -744,4 +744,4 @@ async def test_command_grant_and_approval_ask_texts() -> None:
     assert grant.startswith("Superleader only.")
     assert "ttl_seconds default 3600, max 86400" in grant
     assert "approval_not_go" in grant
-    assert "command_grant" in tools["orchestrator_approval_ask"]
+    assert "subject = exact command line (command_grant)" in tools["orchestrator_approval_ask"]
