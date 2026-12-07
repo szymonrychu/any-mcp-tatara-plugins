@@ -243,6 +243,10 @@ SPEC_MERGED = (
             "enabled": {"type": "boolean", "description": "Auto-start on or off."},
             "max_active_sessions": {"type": "integer", "minimum": 1, "maximum": 1000},
             "max_usage_pct": {"type": "integer", "minimum": 1, "maximum": 100},
+            "preset_id": {
+                "type": ["string", "null"],
+                "description": "Project default preset id; null clears.",
+            },
         },
         {
             "": Route("GET", "/specs/queue", (), ("project",), query=("project",)),
@@ -258,7 +262,7 @@ SPEC_MERGED = (
                 "PATCH",
                 "/specs/queue/limits",
                 ("project",),
-                ("enabled", "max_active_sessions", "max_usage_pct"),
+                ("enabled", "max_active_sessions", "max_usage_pct", "preset_id"),
                 body=True,
             ),
         },

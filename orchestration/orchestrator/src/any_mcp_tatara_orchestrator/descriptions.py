@@ -221,11 +221,11 @@ DESCRIPTIONS: dict[str, str] = {
     "Errors: 412 stale_version, payload_too_large, 422 spec_documents_missing, "
     "422 invalid_request.",
     "spec_queue": "Read the start queue (no project: all projects, with enabled and limits), "
-    "move an item (move), or set a project's start limits (limits: enabled, "
-    "max_active_sessions, max_usage_pct). move and limits are superleader only, direct writes. "
-    "Absent from the read means off; on needs enabled and both limits; enabled false keeps "
-    "them. Errors: 403 superleader_only, 403 superleader_required, 409 not_queued, "
-    "422 invalid_request.",
+    "move an item (move), or set a project's limits (limits: enabled, max_active_sessions, "
+    "max_usage_pct, preset_id default preset, null clears). move and limits are superleader "
+    "only. Absent from the read means off; on needs enabled and both limits. "
+    "Errors: 403 superleader_only, 403 superleader_required, 403 not_manageable, "
+    "404 preset_not_found, 409 not_queued, 422 invalid_request.",
     "spec_update": "Edit a spec's title, status (draft, review, approved, archived; blocked and "
     "in_progress are set by the server, never by you: in_progress at the first plan_step_next "
     "claim of an approved spec, cleared on archive), labels or project, or assign it to you. "
