@@ -262,6 +262,16 @@ CASES: list[tuple[str, dict[str, Any], tuple[str, str, str, Any]]] = [
         {"limits": True, "project": "p", "enabled": False},
         ("PATCH", f"{_V}/specs/queue/limits", "", {"project": "p", "enabled": False}),
     ),
+    (
+        "spec_queue",
+        {"limits": True, "project": "p", "preset_id": "dev"},
+        ("PATCH", f"{_V}/specs/queue/limits", "", {"project": "p", "preset_id": "dev"}),
+    ),
+    (
+        "spec_queue",
+        {"limits": True, "project": "p", "preset_id": None},
+        ("PATCH", f"{_V}/specs/queue/limits", "", {"project": "p", "preset_id": None}),
+    ),
     ("plan_get", {"spec": "S-1"}, ("GET", f"{_SPEC}/plan", "", None)),
     ("plan_get", {"spec": "S-1", "view": "steps"}, ("GET", f"{_SPEC}/steps", "", None)),
     ("plan_get", {"spec": "S-1", "view": "gate"}, ("GET", f"{_SPEC}/gate", "", None)),
