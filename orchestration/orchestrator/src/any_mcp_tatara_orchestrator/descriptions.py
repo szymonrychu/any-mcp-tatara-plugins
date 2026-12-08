@@ -60,8 +60,8 @@ DESCRIPTIONS: dict[str, str] = {
     "Errors: 404 not_found, 409 ask_in_chat, 422 invalid_request.",
     "decision_withdraw": "Withdraw an open decision you asked (a superleader: any) with a "
     "reason and an outcome. Errors: 409 conflict, 422 invalid_request.",
-    "handoff_submit": "For the leader of a hive with 2+ live agents. Submit your handoff when safe, "
-    "or with "
+    "handoff_submit": "For the leader of a hive with 2+ live agents. Submit your handoff "
+    "when safe, or with "
     "handover true hand leadership over (no <agent-send> briefing); "
     "handover true takes only reason, epoch, to, handled: "
     "send the handoff content in a prior call. "
