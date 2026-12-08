@@ -77,6 +77,22 @@ CASES: list[tuple[str, dict[str, Any], tuple[str, str, str, Any]]] = [
             {"kind": "session_stopped", "prompt": "p", "session": "a", "deliver_to": "b"},
         ),
     ),
+    (
+        "hook",
+        {
+            "action": "create",
+            "kind": "task_updated",
+            "prompt": "p",
+            "task": "T-1",
+            "fresh_start": True,
+        },
+        (
+            "POST",
+            f"{_V}/hooks",
+            "",
+            {"kind": "task_updated", "prompt": "p", "task": "T-1", "fresh_start": True},
+        ),
+    ),
     ("hook", {"action": "list"}, ("GET", f"{_V}/hooks", "", None)),
     ("hook", {"action": "delete", "id": "H-3"}, ("DELETE", f"{_V}/hooks/H-3", "", None)),
     ("artifact", {"action": "list"}, ("GET", f"{_V}/artifacts", "", None)),

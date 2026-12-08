@@ -164,6 +164,7 @@ _HOOK_KINDS = (
     "spec_created",
     "spec_updated",
     "decision_answered",
+    "task_updated",
 )
 _CHAT_PAGE = ("before", "after", "from", "limit")
 # Merged tools of this module; their descriptions are in OrchestratorPlugin._descriptions.
@@ -239,7 +240,8 @@ _CORE_MERGED = (
                 "type": "string",
                 "enum": list(_HOOK_KINDS),
                 "description": "create: the event. at and every are time, usage a plan "
-                "window, the rest fire from another session or the taskboard.",
+                "window, the rest fire from another session or the taskboard. task_updated "
+                "filters on task or project and fires on status, assignee and comment changes.",
             },
             "prompt": {
                 "type": "string",
@@ -283,7 +285,8 @@ _CORE_MERGED = (
             "project": {
                 "type": "string",
                 "description": (
-                    "Project for spec_created, spec_updated and decision_answered, used "
+                    "Project for spec_created, spec_updated, decision_answered and "
+                    "task_updated, used "
                     "instead of a spec or task key. Defaults to your home project when no "
                     "key is given; a project outside your scope gets 403 project_scope."
                 ),
@@ -302,11 +305,18 @@ _CORE_MERGED = (
             },
             "task": {
                 "type": "string",
-                "description": "decision_answered: task key instead of project.",
+                "description": "decision_answered, task_updated: task key instead of project.",
             },
             "once": {
                 "type": "boolean",
                 "description": "create: delete the hook after its first fire.",
+            },
+            "fresh_start": {
+                "type": "boolean",
+                "description": (
+                    "create: the hook survives its owner; when it fires it starts a new "
+                    "session from the owner's preset with the prompt."
+                ),
             },
             "deliver_to": {
                 "type": "string",
@@ -337,6 +347,7 @@ _CORE_MERGED = (
                     "task",
                     "once",
                     "deliver_to",
+                    "fresh_start",
                 ),
                 body=True,
             ),
