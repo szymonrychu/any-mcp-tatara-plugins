@@ -245,8 +245,8 @@ DESCRIPTIONS: dict[str, str] = {
     "task_list": "List task summaries, blocked first, paged by cursor. "
     "Errors: 422 invalid_request.",
     "task_update": "Edit a task or plan step (status, labels, spec, model, refs). "
-    "Errors: 412 stale_version, 413 payload_too_large, 404 not_found, "
-    "422 spec_required (spec null, or project move without a spec of the target project).",
+    "spec_required: spec null, or project move without a spec of the target project. "
+    "Errors: 412 stale_version, 413 payload_too_large, 404 not_found, 422 spec_required.",
     "todo": "Replace (op set) or change one item of (op update) the todo list of a task. "
     "Errors: 404 not_found, 412 stale_version.",
     "command_grant": "Superleader only. Turn an owner-answered Go approval (approval_ask, exact "
