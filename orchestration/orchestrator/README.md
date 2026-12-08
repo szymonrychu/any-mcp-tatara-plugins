@@ -57,7 +57,7 @@ tool output budget (40000 chars) is
 trimmed (oldest events, then oldest comments, long texts cut) and reports what it left out in
 `omitted`; `task_create`, `task_update` and `task_list` take an optional `project` slug (see
 `project`; omitted on create: the caller's own project, `default` for a superleader); `task_list` answers a summary per task with child counts, `limit` (default 10, at most
-20) and `cursor`; they also take an optional `spec` key (`S-n`; `task_update` accepts null to unlink).
+20) and `cursor`; `spec` (`S-n`) is required on `task_create` for every kind (422 spec_required) and `task_update` refuses null (422); a project move needs a spec of the target project; `spec_delete` answers 409 spec_has_tasks while tasks link to it.
 
 Spec tools (`specs.py`, `specs_local.py`): `spec_list`, `spec_get`, `spec_update`,
 `spec_comment`, `spec_comments`, `spec_queue` are relay rows under `/agent/v1/specs` (no document bodies;

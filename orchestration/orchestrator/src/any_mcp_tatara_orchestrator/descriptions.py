@@ -60,7 +60,8 @@ DESCRIPTIONS: dict[str, str] = {
     "Errors: 404 not_found, 409 ask_in_chat, 422 invalid_request.",
     "decision_withdraw": "Withdraw an open decision you asked (a superleader: any) with a "
     "reason and an outcome. Errors: 409 conflict, 422 invalid_request.",
-    "handoff_submit": "For the leader of a hive with 2+ live agents. Submit your handoff when safe, or with "
+    "handoff_submit": "For the leader of a hive with 2+ live agents. Submit your handoff when safe, "
+    "or with "
     "handover true hand leadership over (no <agent-send> briefing); "
     "handover true takes only reason, epoch, to, handled: "
     "send the handoff content in a prior call. "
@@ -210,7 +211,8 @@ DESCRIPTIONS: dict[str, str] = {
     "a suggestion (op dismiss, superleader). Errors: 404 not_found, 422 invalid_request.",
     "spec_comments": "List the open comments of a spec (open false: all), bodies cut. "
     "Errors: 404 not_found.",
-    "spec_delete": "Superleader: delete a spec. Errors: 403 forbidden, 404 not_found.",
+    "spec_delete": "Superleader: delete a spec. Errors: 403 forbidden, 404 not_found, "
+    "409 spec_has_tasks.",
     "spec_get": "Read one spec with its documents (no bodies), the versions of a document, or "
     "one section. Errors: 404 not_found.",
     "spec_list": "List specs, newest first, no bodies; rows carry open_questions, "
@@ -235,8 +237,8 @@ DESCRIPTIONS: dict[str, str] = {
     "claim of an approved spec, cleared on archive), labels or project, or assign it to you. "
     "Errors: 412 stale_version, 409 decisions_open.",
     "task_comment": "Add a comment to a task. Errors: 404 not_found.",
-    "task_create": "Create a task on the task board. spec is required for kind=task (else 422 "
-    "spec_required); kind=idea needs none. Errors: 422 spec_required, 422 invalid_request.",
+    "task_create": "Create a task on the task board. spec is required for every kind (else 422 "
+    "spec_required); an idea starts as a spec. Errors: 422 spec_required, 422 invalid_request.",
     "task_get": "Read one task or plan step by view (summary, open_decisions, todo, events, "
     "comments). Before relaying a question, read open_decisions; relay only open ones. "
     "Errors: 404 not_found.",
