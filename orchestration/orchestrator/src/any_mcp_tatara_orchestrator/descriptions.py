@@ -77,9 +77,10 @@ DESCRIPTIONS: dict[str, str] = {
     "leadership_withdraw": "Withdraw a pending leadership handover request. "
     "Errors: 403 not_manageable, 409 not_pending, 409 rollout_request.",
     "hook": "Register a prompt that is queued into your own session when an event happens "
-    "(create, list, delete; max 20, die with the session, delivered as the regular-lane "
-    "message `Hook H-<id> fired ...`; superleader deliver_to names another session). Kinds: "
-    "at, every, usage, session_stopped, spec_created, spec_updated, decision_answered. "
+    "(create, list, delete; max 20, die with the session, delivered as "
+    "`Hook H-<id> fired ...`; superleader deliver_to names another session). Kinds: "
+    "at, every, usage, session_stopped, spec_created, spec_updated, decision_answered, "
+    "task_updated. "
     "Errors: 403 deliver_to_forbidden, 403 project_scope, 404 not_found, "
     "409 too_many_hooks, 422 invalid_request.",
     "artifact": "Put, get or list the HTML artifacts of your project, shown in the session's "
@@ -168,10 +169,11 @@ DESCRIPTIONS: dict[str, str] = {
     "404 not_found, 409 conflict, 422 invalid_request, 422 override_field_not_allowed, "
     "422 overrides_replicas_above_max.",
     "self_close": "Close this session once your work is done and reported; leader only, the "
-    "last action, after the final answer. 409 unhandled_messages lists unhandled message ids "
-    "and sender slugs: answer each requester with session_send and its handled ids, or, if "
-    "the reply cannot be sent, call self_close with handled=[ids]. Errors: 403 not_leader, "
-    "409 unhandled_messages, 422 own_session, 422 invalid_request.",
+    "last action. 409 unhandled_messages: answer each sender with session_send and handled "
+    "ids, or pass handled=[ids]. 409 spec_in_progress: finish and archive the spec, or block "
+    "it on the user with an open decision or approval. "
+    "Errors: 403 not_leader, 409 unhandled_messages, "
+    "409 spec_in_progress, 422 own_session, 422 invalid_request.",
     "session_commands": "Superleader: recent commands of any session, or one command "
     "(command_id). Errors: 404 not_found.",
     "session_create": "Create a session from a preset, a spec or preset plus overrides "
