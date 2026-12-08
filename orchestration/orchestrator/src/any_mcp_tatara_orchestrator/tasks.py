@@ -313,8 +313,7 @@ def task_tools(base_url: str) -> list[ToolSpec]:
                         "type": "string",
                         "pattern": SPEC_KEY_PATTERN,
                         "description": _SPEC_RULE
-                        + " Required for kind=task (422 spec_required without it); kind=idea"
-                        " needs none.",
+                        + " Required for every kind (422 spec_required without it).",
                     },
                     "client_key": {
                         "type": "string",
@@ -348,7 +347,7 @@ def task_tools(base_url: str) -> list[ToolSpec]:
                     "spec": {
                         "type": ["string", "null"],
                         "pattern": SPEC_KEY_PATTERN,
-                        "description": _SPEC_RULE + " Links the task to that spec; null unlinks.",
+                        "description": _SPEC_RULE + " Moves the task to that spec; null: 422.",
                     },
                     "model": {
                         "type": ["string", "null"],
