@@ -60,11 +60,11 @@ DESCRIPTIONS: dict[str, str] = {
     "Errors: 404 not_found, 409 ask_in_chat, 422 invalid_request.",
     "decision_withdraw": "Withdraw an open decision you asked (a superleader: any) with a "
     "reason and an outcome. Errors: 409 conflict, 422 invalid_request.",
-    "handoff_submit": "Submit your handoff when your work is safe to hand over, or with "
-    "handover true hand hive leadership over (do not brief the successor with <agent-send>); "
+    "handoff_submit": "For the leader of a hive with 2+ live agents. Submit your handoff when safe, or with "
+    "handover true hand leadership over (no <agent-send> briefing); "
     "handover true takes only reason, epoch, to, handled: "
     "send the handoff content in a prior call. "
-    "Errors: 409 in_flight, 409 not_hive, "
+    "Errors: 409 in_flight, 409 not_hive, 409 single_agent, "
     "409 not_leader, 422 invalid_request, 422 expired.",
     "handoffs": "List the handoffs of your projects' sessions, or read one in full (id). "
     "Errors: 404 handoff_not_found, 404 not_found.",
