@@ -858,7 +858,9 @@ REMOVED_TOOLS = (
     "chat_send", "chat_react", "chat_status", "project_chat_send", "backup_save", "backup_status",
     "session_activity", "session_messages", "chat_admin_room", "presets_list", "plan_step_add",
     "plan_steps_order", "plan_step_deps", "preset_replace", "backups_cleanup_get",
-    "backups_cleanup_preview", "backups_cleanup_set",
+    "backups_cleanup_preview", "backups_cleanup_set", "mindmap_map", "mindmap_node", "mindmap_edge",
+    "mindmap_direction", "mindmap_search", "mindmap_traverse", "mindmap_task_nodes", "mindmap_link",
+    "mindmap_note_put", "mindmap_growth_area_update",
 )  # fmt: skip
 
 
