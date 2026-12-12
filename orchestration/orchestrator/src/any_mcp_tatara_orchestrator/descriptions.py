@@ -153,10 +153,13 @@ DESCRIPTIONS: dict[str, str] = {
     "403 not_manageable.",
     "project_chat_read": "Read a project room of yours, newest first; leader only. "
     "Errors: 403 not_leader, 404 not_found.",
-    "proposal_get": "List your change proposals, or read one (id) with its latest revision. "
-    "Errors: 404 not_found.",
+    "proposal_get": "List your change proposals, or read one (id) with its latest revision; "
+    "values_withheld marks a preset outside your projects. Errors: 404 not_found.",
     "proposal_put": "File (op create), revise or withdraw a change proposal for a human to "
-    "review. Errors: 403 not_leader, 404 not_found, 409 conflict, 422 invalid_request.",
+    "review. A preset proposal may target a preset of any project (its owner reviews it), even "
+    "one preset_get refuses with 403: use it, never session_send, to patch presets you cannot "
+    "edit. Values of presets outside your projects are withheld in replies. "
+    "Errors: 403 not_leader, 404 not_found, 409 conflict, 422 invalid_request.",
     "scale": "Scale this session to a number of agents (leader only); slug (superleader) "
     "scales another manageable session; a start at or above the weekly soft limit "
     "(seven_day_soft_pct) is refused. Errors: usage_quota, usage_soft_quota, static_session, "
