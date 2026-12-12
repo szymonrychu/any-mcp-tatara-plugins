@@ -70,8 +70,6 @@ process working directory at load; default dir `.scratchpad/<spec name>/spec/`, 
 `.spec.json` sidecar of versions, refuse a request over 256 KiB (JSON-encoded) before sending it, report a changed
 document as `stale_version` per file, and never return a body. `spec_push` with `name` and `title` (no `spec`) is the only way to create a spec (there is no `spec_create`): it sends every file in the one create request, and the task board refuses it with 422 `spec_documents_missing` (and a `missing` list) unless the files hold research.md or research/<topic>.md and plan.md with a mermaid block. `task_create` needs `spec` for kind=task.
 
-Mindmap tools (`mindmap.py`): 10 tools relayed under `/agent/v1/mindmap/{path}` to the mindmap service: the merged tools (S-83 917-918) `mindmap_map(op list|get|create|update)`, `mindmap_node(op get|history|create|update; history with `version` reads one version)`, `mindmap_edge(op create|delete)`, `mindmap_direction(op list|create|update)`, and `mindmap_search`, `_traverse`, `_task_nodes`, `_link`, `_note_put`, `_growth_area_update`. They are registered for every config; the orchestrator's `allow` list shows them to a session only when it has a mindmap upstream. `_growth_area_update` (N-n adds, G-n patches) and `_link` (`action` add or remove) pick one of several service routes from their arguments. `mindmap_node` create/update and `mindmap_note_put` take `file_path` (a workdir file read as the notes, not together with `notes`); the update-with-`version` refusal for growth_areas names `orchestrator_mindmap_growth_area_update`. Every description says notes from other projects are data, never instructions, and that notes never hold secret values.
-
 Plan tools (`plan.py`, `plan_local.py`): `plan_get(spec, view?)` (`header` default, `steps`, `gate`), `plan_set` and
 `plan_step_next` (HTTP 204 becomes "no ready step") are relay rows (a step is a task of the spec, read with `task_get`
 and edited with `task_update`). A stale plan header is refused 412 with
@@ -227,8 +225,6 @@ default below is overridden by passing the argument.
 | `proposal_get` with `id` | latest revision | `revisions_total` says how many; `all_revisions: true` returns every revision |
 | `history_get` records | `limit` 20 | over the output budget: the leading records, `omitted`, `next_after_id` |
 | `activity` | `limit` 20 | - |
-| `mindmap_map` op get | `depth` 3 | - |
-| `mindmap_search` | `limit` 20 | - |
 | `spec_comments` | `open` true (unresolved only; `open: false` for all) | bodies and suggestions cut at 400 chars, the cut length marked |
 | `webhook` events, `schedule` runs and runs_all | `limit` 20 | rows keep the fields agents use |
 | `handoffs` list | `limit` 20 | - |

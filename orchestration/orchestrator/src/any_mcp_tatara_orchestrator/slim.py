@@ -21,7 +21,6 @@ from .fit import _cut, measure
 
 __all__ = [
     "LIST_LIMIT",
-    "MAP_DEPTH",
     "READ_DEFAULTS",
     "SHAPERS",
     "fit_records",
@@ -29,7 +28,6 @@ __all__ = [
 ]
 
 LIST_LIMIT = 20  # default page of every list read below
-MAP_DEPTH = 3  # default depth of mindmap_map op get
 _COMMENT_CHARS = 400
 
 Shaper = Callable[[Any, Mapping[str, Any]], Any]
@@ -37,7 +35,6 @@ Shaper = Callable[[Any, Mapping[str, Any]], Any]
 # Plain read tools: the arguments they get when the call omits them.
 READ_DEFAULTS: dict[str, dict[str, Any]] = {
     "activity": {"limit": LIST_LIMIT},
-    "mindmap_search": {"limit": LIST_LIMIT},
     "spec_comments": {"open": True},
 }
 

@@ -64,13 +64,6 @@ SPEC_TOOLS = {
     "orchestrator_spec_pull",
     "orchestrator_spec_push",
 }
-MINDMAP_TOOLS = {
-    f"orchestrator_mindmap_{n}"
-    for n in (
-        "map", "node", "edge", "direction", "search", "traverse", "note_put",
-        "growth_area_update", "link", "task_nodes",
-    )
-}  # fmt: skip
 PLAN_TOOLS = {
     "orchestrator_plan_get",
     "orchestrator_plan_set",
@@ -118,7 +111,6 @@ async def test_lists_all_tools() -> None:
         | TASK_TOOLS
         | SPEC_TOOLS
         | PLAN_TOOLS
-        | MINDMAP_TOOLS
         | {f"orchestrator_{r.name}" for r in (*ADMIN_TOOLS, *ADMIN_MERGED)}
     )
     assert set(await descriptions()) == every
@@ -484,7 +476,6 @@ async def test_no_io_at_load() -> None:
         + len(TASK_TOOLS)
         + len(SPEC_TOOLS)
         + len(PLAN_TOOLS)
-        + len(MINDMAP_TOOLS)
         + len(ADMIN_TOOLS)
         + len(ADMIN_MERGED)
     )

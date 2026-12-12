@@ -73,16 +73,6 @@ ALL_TOOLS = sorted(
         "orchestrator_todo",
         "orchestrator_session_labels",
         *(f"orchestrator_{r.name}" for r in (*ADMIN_TOOLS, *ADMIN_MERGED)),
-        "orchestrator_mindmap_map",
-        "orchestrator_mindmap_node",
-        "orchestrator_mindmap_search",
-        "orchestrator_mindmap_traverse",
-        "orchestrator_mindmap_note_put",
-        "orchestrator_mindmap_growth_area_update",
-        "orchestrator_mindmap_edge",
-        "orchestrator_mindmap_link",
-        "orchestrator_mindmap_task_nodes",
-        "orchestrator_mindmap_direction",
     ]
 )
 # Literal values only: the plugin does no network I/O at load.

@@ -54,9 +54,7 @@ async def _call(tool: str, args: dict[str, Any], answer: Any) -> tuple[httpx.Req
 # (tool, arguments, query parameter, default)
 DEFAULTS = [
     ("activity", {}, "limit", "20"),
-    ("mindmap_search", {"q": "x"}, "limit", "20"),
     ("spec_comments", {"spec": "S-1"}, "open", "true"),
-    ("mindmap_map", {"op": "get", "key": "M-1"}, "depth", "3"),
     ("webhook", {"action": "events"}, "limit", "20"),
     ("schedule", {"action": "runs_all"}, "limit", "20"),
     ("schedule", {"action": "runs", "schedule_id": "7"}, "limit", "20"),

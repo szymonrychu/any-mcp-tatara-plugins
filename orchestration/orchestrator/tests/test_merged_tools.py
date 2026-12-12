@@ -688,7 +688,6 @@ _MISSING = [
     ("chat_attachment", {"op": "status"}, "request_id"),
     ("schedule", {"action": "runs"}, "schedule_id"),
     ("chat_connector", {"action": "invite", "target": "a", "task_key": "T-1"}, "room_id"),
-    ("mindmap_node", {"op": "update", "key": "N-1", "notes": "x"}, "version"),
 ]
 _EMPTY_SCOPE = [
     ("lock", {"action": "list", "slug": ""}, "slug"),
@@ -746,11 +745,6 @@ async def test_webhook_create_does_not_forward_a_null_chain() -> None:
         {"action": "create", "type": "github", "preset_id": "p", "then_schedule_ids": None},
         ("POST", f"{_ADM}/webhooks/endpoints", "", {"type": "github", "preset_id": "p"}),
     )
-
-
-async def test_growth_areas_refusal_names_the_right_tool() -> None:
-    args = {"op": "update", "key": "N-1", "version": 1, "growth_areas": ["g"]}
-    await _refused("mindmap_node", args, "orchestrator_mindmap_growth_area_update")
 
 
 async def test_command_grant_and_approval_ask_texts() -> None:
