@@ -1145,6 +1145,10 @@ _SHARED = {
     "start_prompt_append": "extra",
     "usage_quota": {"five_hour_pct": 50, "seven_day_soft_pct": 70},
     "resources": {"requests": {"cpu": "1"}, "limits": {"memory": "2Gi"}},
+    "mcp_servers": {
+        "git": {"type": "stdio", "command": "git-mcp", "args": ["--ro"], "env": {"T": "${TOKEN}"}},
+        "docs": {"type": "sse", "url": "https://docs.example/mcp", "headers": {"A": "${B}"}},
+    },
 }
 _OVERRIDE_CALLS = [
     ("session_create", {"preset_id": "web"}, "overrides"),
@@ -1184,6 +1188,12 @@ async def test_overrides_are_forwarded_and_the_core_is_refused(
             {"resources": {"limits": {"gpu": "1"}}},
             {"usage_quota": {"five_hour_pct": 0}},
             {"model": ""},
+            {"mcp_servers": {"any-mcp": {"type": "http", "url": "https://x"}}},
+            {"mcp_servers": {"ccw": {"type": "http", "url": "https://x"}}},
+            {"mcp_servers": {"bad name": {"type": "http", "url": "https://x"}}},
+            {"mcp_servers": {f"s{i}": {"type": "http", "url": "https://x"} for i in range(9)}},
+            {"mcp_servers": {"a": {"type": "stdio", "url": "https://x"}}},
+            {"mcp_servers": {"a": {"type": "http", "url": "https://x", "command": "c"}}},
         ):
             refused = await h.call(tool, {**args, key: bad})
             assert refused.is_error, bad

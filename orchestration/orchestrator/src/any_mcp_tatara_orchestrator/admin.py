@@ -251,6 +251,45 @@ def _overrides(semantics: str) -> dict[str, Any]:
     return {**_OVERRIDES_BASE, "description": _OVERRIDES_BASE["description"] + " " + semantics}
 
 
+_MCP_NAME = "^[A-Za-z0-9_-]{1,64}$"
+_MCP_SERVERS: dict[str, Any] = {
+    "type": ["object", "null"],
+    "description": "Adds MCP servers to the started sessions, merged by name over the preset's. "
+    "Values may hold ${NAME} refs, resolved and validated by the orchestrator.",
+    "maxProperties": 8,
+    "propertyNames": {"pattern": _MCP_NAME, "not": {"enum": ["any-mcp", "ccw"]}},
+    "additionalProperties": {
+        "oneOf": [
+            {
+                "type": "object",
+                "properties": {
+                    "type": {"const": "stdio"},
+                    "command": {"type": "string", "minLength": 1},
+                    "args": {"type": ["array", "null"], "items": {"type": "string"}},
+                    "env": {
+                        "type": ["object", "null"],
+                        "additionalProperties": {"type": "string"},
+                    },
+                },
+                "required": ["type", "command"],
+                "additionalProperties": False,
+            },
+            {
+                "type": "object",
+                "properties": {
+                    "type": {"enum": ["http", "sse"]},
+                    "url": {"type": "string", "minLength": 1},
+                    "headers": {
+                        "type": ["object", "null"],
+                        "additionalProperties": {"type": "string"},
+                    },
+                },
+                "required": ["type", "url"],
+                "additionalProperties": False,
+            },
+        ]
+    },
+}
 _OVERRIDES_BASE: dict[str, Any] = {
     "type": ["object", "null"],
     "properties": {
@@ -274,12 +313,14 @@ _OVERRIDES_BASE: dict[str, Any] = {
             "properties": {"requests": _QUANTITIES, "limits": _QUANTITIES},
             "additionalProperties": False,
         },
+        "mcp_servers": _MCP_SERVERS,
     },
     "additionalProperties": False,
     "description": "Overrides of the preset's session, applied to NEW sessions only (an existing "
     "session or a reused agent keeps its spec). Whitelist: replicas, max_replicas, "
     "start_prompt (replaces; empty: no start message), start_prompt_append (joined after it), "
-    "model, effort, usage_quota and resources (each replaces the preset's object whole). "
+    "model, effort, usage_quota and resources (each replaces the preset's object whole) and "
+    "mcp_servers (adds MCP servers to the started sessions, merged by name over the preset's). "
     "Any other key is refused. As an agent you may only tighten usage_quota, resources and "
     "max_replicas relative to the preset (403 override_not_tighter); replicas must stay within "
     "the effective max_replicas (422 overrides_replicas_above_max). A field left out or null "
