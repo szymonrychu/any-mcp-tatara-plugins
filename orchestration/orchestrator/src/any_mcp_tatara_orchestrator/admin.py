@@ -247,8 +247,15 @@ _QUANTITIES = {
 
 # One overrides schema for session_create, schedule, webhook and chat_connector: exactly the
 # orchestrator's whitelist, extra keys refused at every level (never dropped upstream).
-def _overrides(semantics: str) -> dict[str, Any]:
-    return {**_OVERRIDES_BASE, "description": _OVERRIDES_BASE["description"] + " " + semantics}
+def _overrides(semantics: str, *, mcp_servers: bool = False) -> dict[str, Any]:
+    # mcp_servers only on session create and schedule: agents-webhook and
+    # agents-matrix-connector refuse the key (extra=forbid).
+    base = _OVERRIDES_BASE
+    props = {k: v for k, v in base["properties"].items() if mcp_servers or k != "mcp_servers"}
+    desc = base["description"]
+    if not mcp_servers:
+        desc = desc.replace(_MCP_DESC, "")
+    return {**base, "properties": props, "description": desc + " " + semantics}
 
 
 _MCP_NAME = "^[A-Za-z0-9_-]{1,64}$"
@@ -290,6 +297,9 @@ _MCP_SERVERS: dict[str, Any] = {
         ]
     },
 }
+_MCP_DESC = (
+    " and mcp_servers (adds MCP servers to the started sessions, merged by name over the preset's)"
+)
 _OVERRIDES_BASE: dict[str, Any] = {
     "type": ["object", "null"],
     "properties": {
@@ -319,21 +329,24 @@ _OVERRIDES_BASE: dict[str, Any] = {
     "description": "Overrides of the preset's session, applied to NEW sessions only (an existing "
     "session or a reused agent keeps its spec). Whitelist: replicas, max_replicas, "
     "start_prompt (replaces; empty: no start message), start_prompt_append (joined after it), "
-    "model, effort, usage_quota and resources (each replaces the preset's object whole) and "
-    "mcp_servers (adds MCP servers to the started sessions, merged by name over the preset's). "
+    "model, effort, usage_quota and resources (each replaces the preset's object whole)"
+    + _MCP_DESC
+    + ". "
     "Any other key is refused. As an agent you may only tighten usage_quota, resources and "
     "max_replicas relative to the preset (403 override_not_tighter); replicas must stay within "
     "the effective max_replicas (422 overrides_replicas_above_max). A field left out or null "
     "inherits.",
 }
 _OV_SESSION = _overrides(
-    "One-shot: only valid together with preset_id (422 overrides_need_preset with a spec)."
+    "One-shot: only valid together with preset_id (422 overrides_need_preset with a spec).",
+    mcp_servers=True,
 )
 _OV_SCHEDULE = _overrides(
     "On update the schedule is replaced whole: omitting it keeps the stored overrides (the "
     "plugin resends them); null or {} clears them. Changing preset_id re-checks the kept "
     "overrides as an agent write (403 override_not_tighter if user-written and looser than "
-    "the new preset)."
+    "the new preset).",
+    mcp_servers=True,
 )
 _OV_WEBHOOK = _overrides("On update, omitted keeps the stored overrides; null or {} clears them.")
 _OV_CHAT = _overrides("Omitted or null keeps the stored overrides; {} clears them.")

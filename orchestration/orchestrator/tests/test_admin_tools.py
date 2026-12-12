@@ -1167,6 +1167,13 @@ _OVERRIDE_CALLS = [
 ]
 
 
+_MCP_TOOLS = {"session_create", "schedule"}
+
+
+def _without_mcp(ov: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in ov.items() if k != "mcp_servers"}
+
+
 @pytest.mark.parametrize(("tool", "args", "key"), _OVERRIDE_CALLS)
 async def test_overrides_are_forwarded_and_the_core_is_refused(
     tool: str, args: dict[str, Any], key: str
@@ -1178,9 +1185,10 @@ async def test_overrides_are_forwarded_and_the_core_is_refused(
         return httpx.Response(200, json={"ok": True})
 
     async with harness(handler) as h:
-        res = await h.call(tool, {**args, key: _SHARED})
+        sent = _SHARED if tool in _MCP_TOOLS else _without_mcp(_SHARED)
+        res = await h.call(tool, {**args, key: sent})
         assert not res.is_error, res.text
-        assert seen[-1][key] == _SHARED
+        assert seen[-1][key] == sent
         for bad in (
             {"image": "x"},
             {"wrapper": {}},
@@ -1198,6 +1206,18 @@ async def test_overrides_are_forwarded_and_the_core_is_refused(
             refused = await h.call(tool, {**args, key: bad})
             assert refused.is_error, bad
         assert len(seen) == 1
+
+
+@pytest.mark.parametrize(("tool", "args", "key"), _OVERRIDE_CALLS)
+def test_mcp_servers_is_offered_only_on_session_and_schedule_overrides(
+    tool: str, args: dict[str, Any], key: str
+) -> None:
+    del args
+    row = rows_by_name().get(tool) or merged()[tool]
+    properties = row.schema["properties"] if tool in rows_by_name() else row.properties
+    ov = properties[key]
+    assert ("mcp_servers" in ov["properties"]) == (tool in _MCP_TOOLS)
+    assert ("mcp_servers" in ov["description"]) == (tool in _MCP_TOOLS)
 
 
 _OMITTED = object()
