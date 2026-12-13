@@ -22,7 +22,7 @@ from typing import Any
 import httpx
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from any_mcp.errors import ToolInputError, UpstreamError, error_result, redact
+from any_mcp.errors import UpstreamError, error_result, redact
 from any_mcp.http import execute_binding
 from any_mcp.plugin import Plugin
 from any_mcp.types import HttpBinding, RawResponse, ToolCall, ToolResult, ToolSpec
@@ -45,8 +45,6 @@ from .descriptions import DESCRIPTIONS, HIVE_TOOLS, hive_description
 from .fit import fit_task, summarize_tasks
 from .memory import MEMORY_MERGED
 from .merged import Merged, Route
-from .mindmap import MINDMAP_MERGED, NOTES_MAX, mindmap_tools
-from .mindmap import route as mindmap_route
 from .plan import PLAN_MERGED, plan_tools
 from .plan_local import local_plan_specs, plan_export, plan_questions_ask, plan_steps_push
 from .project_chat import PROJECT_CHAT_READ_LIMIT, project_chat_tools
@@ -64,11 +62,9 @@ from .specs import SPEC_MERGED, spec_tools
 from .specs_local import (
     SpecLocalError,
     artifact_html,
-    confine,
     local_spec_specs,
     spec_pull,
     spec_push,
-    workdir,
 )
 from .tasks import SUMMARY_EVENTS, TASK_LIST_LIMIT, TASK_MERGED, TASK_WINDOW_DEFAULT, task_tools
 from .views import ACKS, task_view
@@ -138,7 +134,6 @@ _PATHS = {"type": "array", "items": {"type": "string"}, "description": "File pat
 # Calls that read or move leadership: the plugin re-checks the role after them.
 # Webhook actions whose answer may carry an issued credential (the only ones read whole).
 _ISSUING_ACTIONS = frozenset({"create", "update", "clone", "rotate"})
-_NOTES_TOOLS = frozenset({"mindmap_node", "mindmap_note_put"})
 _ROLE_CALLS = frozenset({"me", "leadership_withdraw", "handoff_submit"})
 
 _ABANDON = {
@@ -494,7 +489,6 @@ _MERGED: dict[str, Merged] = {
         *SPEC_MERGED,
         *PLAN_MERGED,
         *ADMIN_MERGED,
-        *MINDMAP_MERGED,
     )
 }
 
@@ -619,28 +613,6 @@ class OrchestratorPlugin(Plugin):
         fitted = fit_records(page, self.ctx.response_budget_chars)
         return raw if fitted is page else RawResponse.from_value(fitted)
 
-    def _notes_from_file(self, call: ToolCall) -> ToolCall:
-        """Replace ``file_path`` of a mindmap notes tool by the file's text as ``notes``."""
-        args = dict(call.arguments)
-        takes_notes = call.spec.name in _NOTES_TOOLS and (
-            call.spec.name != "mindmap_node" or args.get("op") in ("create", "update")
-        )
-        if not takes_notes:
-            return call
-        if (path := args.pop("file_path", None)) is None:
-            return call.with_arguments(args)
-        if "notes" in args:
-            raise ToolInputError([("file_path", "send file_path or notes, not both")])
-        try:
-            with open(confine(path, workdir(self.cfg)), encoding="utf-8") as fh:
-                notes = fh.read(NOTES_MAX + 1)
-        except (OSError, UnicodeDecodeError) as exc:
-            reason = f"cannot read file: {type(exc).__name__}"
-            raise ToolInputError([("file_path", reason)]) from exc
-        if len(notes) > NOTES_MAX:
-            raise ToolInputError([("file_path", f"file longer than {NOTES_MAX} characters")])
-        return call.with_arguments({**args, "notes": notes})
-
     async def _call(self, call: ToolCall, whole: bool) -> RawResponse:  # noqa: C901, PLR0911, PLR0912, PLR0915
         merged = _MERGED.get(call.spec.name)
         key = merged.key_of(call.arguments) if merged is not None else ""
@@ -651,7 +623,6 @@ class OrchestratorPlugin(Plugin):
             and call.arguments.get("action") == "update"
             and not {"then_schedule_ids", "session_overrides"} <= call.arguments.keys()
         )
-        call = self._notes_from_file(call)
         if call.spec.name == "artifact" and call.arguments.get("action") == "put":
             html = artifact_html(self.cfg, call.arguments.get("path"))
             args = {k: v for k, v in call.arguments.items() if k != "path"}
@@ -660,7 +631,6 @@ class OrchestratorPlugin(Plugin):
             call = merged.resolve(call, self.cfg.base_url)
         if call.spec.name in _ROLE_CALLS:
             return await self._after_role_call(call, await super().call(call))
-        call = mindmap_route(call)
         if (defaults := READ_DEFAULTS.get(call.spec.name)) is not None:
             call = call.with_arguments({**defaults, **call.arguments})
         if whole:
@@ -979,7 +949,6 @@ class OrchestratorPlugin(Plugin):
             *local_plan_specs(base),
             *local_spec_specs(base),
             *project_chat_tools(base),
-            *mindmap_tools(base),
             spec(
                 "activity",
                 "GET",
